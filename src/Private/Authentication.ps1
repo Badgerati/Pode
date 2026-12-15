@@ -275,12 +275,26 @@ function Get-PodeOAuth2RedirectHost {
         }
         elseif (($null -ne $redirectOpts) -and $redirectOpts.FromRequest -and ($null -ne $WebEvent.Request.Url)) {
             $url = $WebEvent.Request.Url
+            $parsedIp = $null
+            $canonicalHost = $url.Host
+            $canonicalBare = $url.DnsSafeHost
+
+            if ([System.Net.IPAddress]::TryParse($url.DnsSafeHost, [ref]$parsedIp) -and ($parsedIp.AddressFamily -eq [System.Net.Sockets.AddressFamily]::InterNetworkV6)) {
+                $canonicalBare = $parsedIp.ToString()
+                $canonicalHost = "[$($canonicalBare)]"
+            }
+
+            $canonicalAuthority = if ($url.IsDefaultPort) { $canonicalHost } else { "$($canonicalHost):$($url.Port)" }
+
             if (($null -ne $redirectOpts.AllowedHosts) -and (
+                    ($redirectOpts.AllowedHosts -icontains $canonicalAuthority) -or
+                    ($redirectOpts.AllowedHosts -icontains $canonicalHost) -or
+                    ($redirectOpts.AllowedHosts -icontains $canonicalBare) -or
                     ($redirectOpts.AllowedHosts -icontains $url.Authority) -or
                     ($redirectOpts.AllowedHosts -icontains $url.Host) -or
                     ($redirectOpts.AllowedHosts -icontains $url.DnsSafeHost)
                 )) {
-                $domain = $url.GetLeftPart([System.UriPartial]::Authority)
+                $domain = "$($url.Scheme)://$($canonicalAuthority)"
             }
         }
 
