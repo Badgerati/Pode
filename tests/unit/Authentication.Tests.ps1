@@ -199,4 +199,43 @@ InModuleScope -ModuleName 'Pode' {
             { Expand-PodeAuthMerge -Names @('NonExistentAuth') } | Should -Throw
         }
     }
+
+    Describe 'Get-PodeOAuth2RedirectHost' {
+        BeforeEach {
+            Mock Get-PodeEndpointUrl { return 'https://localhost:443/' }
+            $PodeContext = @{ Server = @{ IsIIS = $false; IsHeroku = $false } }
+            $WebEvent = @{
+                Request = @{
+                    Url = [uri]'https://app.contoso.com:443/login'
+                }
+            }
+        }
+
+        It 'Leaves absolute RedirectUrl unchanged' {
+            Get-PodeOAuth2RedirectHost -RedirectUrl 'https://fixed.example.com/cb' -Options @{} | Should -Be 'https://fixed.example.com/cb'
+        }
+
+        It 'Defaults to Get-PodeEndpointUrl when no redirect options are set' {
+            Get-PodeOAuth2RedirectHost -RedirectUrl '/oauth2/callback' -Options @{} | Should -Be 'https://localhost:443/oauth2/callback'
+        }
+
+        It 'Uses RedirectBaseUrl when configured regardless of request host' {
+            $opts = @{ Redirect = @{ BaseUrl = 'https://proxy.contoso.com/'; FromRequest = $false; AllowedHosts = @() } }
+            Get-PodeOAuth2RedirectHost -RedirectUrl '/oauth2/callback' -Options $opts | Should -Be 'https://proxy.contoso.com/oauth2/callback'
+        }
+
+        It 'Uses request origin when RedirectFromRequest is set and host is allowed (omits default port, keeps non-default port)' {
+            $opts = @{ Redirect = @{ BaseUrl = $null; FromRequest = $true; AllowedHosts = @('app.contoso.com', '10.0.0.5') } }
+            Get-PodeOAuth2RedirectHost -RedirectUrl '/oauth2/callback' -Options $opts | Should -Be 'https://app.contoso.com/oauth2/callback'
+
+            $WebEvent.Request.Url = [uri]'http://10.0.0.5:8080/login'
+            Get-PodeOAuth2RedirectHost -RedirectUrl '/oauth2/callback' -Options $opts | Should -Be 'http://10.0.0.5:8080/oauth2/callback'
+        }
+
+        It 'Falls back to default endpoint when request host is not in RedirectAllowedHosts' {
+            $WebEvent.Request.Url = [uri]'https://evil.example.net/login'
+            $opts = @{ Redirect = @{ BaseUrl = $null; FromRequest = $true; AllowedHosts = @('app.contoso.com') } }
+            Get-PodeOAuth2RedirectHost -RedirectUrl '/oauth2/callback' -Options $opts | Should -Be 'https://localhost:443/oauth2/callback'
+        }
+    }
 }
