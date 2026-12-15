@@ -283,14 +283,30 @@ function Close-PodeRunspace {
 
             # dispose of schedule runspaces
             if ($PodeContext.Schedules.Processes.Count -gt 0) {
-                foreach ($key in $PodeContext.Schedules.Processes.Keys.Clone()) {
+                [System.Threading.Monitor]::Enter($PodeContext.Schedules.Processes.SyncRoot)
+                try {
+                    $keys = @($PodeContext.Schedules.Processes.Keys)
+                }
+                finally {
+                    [System.Threading.Monitor]::Exit($PodeContext.Schedules.Processes.SyncRoot)
+                }
+
+                foreach ($key in $keys) {
                     Close-PodeScheduleInternal -Process $PodeContext.Schedules.Processes[$key]
                 }
             }
 
             # dispose of task runspaces
             if ($PodeContext.Tasks.Processes.Count -gt 0) {
-                foreach ($key in $PodeContext.Tasks.Processes.Keys.Clone()) {
+                [System.Threading.Monitor]::Enter($PodeContext.Tasks.Processes.SyncRoot)
+                try {
+                    $keys = @($PodeContext.Tasks.Processes.Keys)
+                }
+                finally {
+                    [System.Threading.Monitor]::Exit($PodeContext.Tasks.Processes.SyncRoot)
+                }
+
+                foreach ($key in $keys) {
                     Close-PodeTaskInternal -Process $PodeContext.Tasks.Processes[$key]
                 }
             }
