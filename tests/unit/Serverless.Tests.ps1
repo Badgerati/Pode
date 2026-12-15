@@ -24,7 +24,7 @@ InModuleScope -ModuleName 'Pode' {
         }
 
         It 'Throws error for null data' {
-            { Start-PodeAzFuncServer -Data $null } | Should -Throw -ErrorId 'ParameterArgumentValidationErrorNullNotAllowed,Start-PodeAzFuncServer'
+            { Start-PodeAzFuncServer -Data $null } | Should-Throw -FullyQualifiedErrorId 'ParameterArgumentValidationErrorNullNotAllowed,Start-PodeAzFuncServer'
         }
 
         It 'Runs the server, fails middleware with no route' {
@@ -42,11 +42,11 @@ InModuleScope -ModuleName 'Pode' {
                 }
             }
 
-            $result.Name | Should -Be 'Response'
-            $result.Value | Should -Not -Be $null
+            $result.Name | Should-Be 'Response'
+            $result.Value | Should-NotBeNull
 
-            Should -Invoke Set-PodeResponseStatus -Times 0 -Scope It
-            Should -Invoke Invoke-PodeMiddleware -Times 1 -Scope It
+            Should-Invoke Set-PodeResponseStatus -Times 0 -Scope It
+            Should-Invoke Invoke-PodeMiddleware -Times 1 -Scope It
         }
 
         It 'Runs the server, using static content path from query' {
@@ -64,11 +64,11 @@ InModuleScope -ModuleName 'Pode' {
                 }
             }
 
-            $result.Name | Should -Be 'Response'
-            $result.Value | Should -Not -Be $null
+            $result.Name | Should-Be 'Response'
+            $result.Value | Should-NotBeNull
 
-            Should -Invoke Set-PodeResponseStatus -Times 0 -Scope It
-            Should -Invoke Invoke-PodeMiddleware -Times 1 -Scope It
+            Should-Invoke Set-PodeResponseStatus -Times 0 -Scope It
+            Should-Invoke Invoke-PodeMiddleware -Times 1 -Scope It
         }
 
         It 'Runs the server, succeeds middleware with route' {
@@ -86,12 +86,12 @@ InModuleScope -ModuleName 'Pode' {
                 }
             }
 
-            $result.Name | Should -Be 'Response'
-            $result.Value | Should -Not -Be $null
+            $result.Name | Should-Be 'Response'
+            $result.Value | Should-NotBeNull
 
-            Should -Invoke Set-PodeResponseStatus -Times 0 -Scope It
-            Should -Invoke Invoke-PodeMiddleware -Times 2 -Scope It
-            Should -Invoke Invoke-PodeScriptBlock -Times 1 -Scope It
+            Should-Invoke Set-PodeResponseStatus -Times 0 -Scope It
+            Should-Invoke Invoke-PodeMiddleware -Times 2 -Scope It
+            Should-Invoke Invoke-PodeScriptBlock -Times 1 -Scope It
         }
 
         It 'Runs the server, errors in middleware' {
@@ -109,11 +109,11 @@ InModuleScope -ModuleName 'Pode' {
                 }
             }
 
-            $result.Name | Should -Be 'Response'
-            $result.Value | Should -Not -Be $null
+            $result.Name | Should-Be 'Response'
+            $result.Value | Should-NotBeNull
 
-            Should -Invoke Set-PodeResponseStatus -Times 1 -Scope It
-            Should -Invoke Invoke-PodeMiddleware -Times 1 -Scope It
+            Should-Invoke Set-PodeResponseStatus -Times 1 -Scope It
+            Should-Invoke Invoke-PodeMiddleware -Times 1 -Scope It
         }
 
         It 'Runs the server, errors in endware' {
@@ -132,10 +132,10 @@ InModuleScope -ModuleName 'Pode' {
                 }
             }
 
-            { Start-PodeAzFuncServer -Data $d } | Should -Throw -ExpectedMessage 'some error'
+            { Start-PodeAzFuncServer -Data $d } | Should-Throw -ExceptionMessage 'some error'
 
-            Should -Invoke Set-PodeResponseStatus -Times 0 -Scope It
-            Should -Invoke Invoke-PodeMiddleware -Times 1 -Scope It
+            Should-Invoke Set-PodeResponseStatus -Times 0 -Scope It
+            Should-Invoke Invoke-PodeMiddleware -Times 1 -Scope It
         }
     }
 
@@ -155,7 +155,7 @@ InModuleScope -ModuleName 'Pode' {
             Mock Update-PodeServerRequestMetric { } }
 
         It 'Throws error for null data' {
-            { Start-PodeAwsLambdaServer -Data $null } | Should -Throw -ErrorId 'ParameterArgumentValidationErrorNullNotAllowed,Start-PodeAwsLambdaServer'
+            { Start-PodeAwsLambdaServer -Data $null } | Should-Throw -FullyQualifiedErrorId 'ParameterArgumentValidationErrorNullNotAllowed,Start-PodeAwsLambdaServer'
         }
 
         It 'Runs the server, fails middleware with no route' {
@@ -168,10 +168,10 @@ InModuleScope -ModuleName 'Pode' {
                 path                  = '/api/users'
             }
 
-            $result | Should -Not -Be $null
+            $result | Should-NotBeNull
 
-            Should -Invoke Set-PodeResponseStatus -Times 0 -Scope It
-            Should -Invoke Invoke-PodeMiddleware -Times 1 -Scope It
+            Should-Invoke Set-PodeResponseStatus -Times 0 -Scope It
+            Should-Invoke Invoke-PodeMiddleware -Times 1 -Scope It
         }
 
         It 'Runs the server, succeeds middleware with route' {
@@ -184,11 +184,11 @@ InModuleScope -ModuleName 'Pode' {
                 path                  = '/api/users'
             }
 
-            $result | Should -Not -Be $null
+            $result | Should-NotBeNull
 
-            Should -Invoke Set-PodeResponseStatus -Times 0 -Scope It
-            Should -Invoke Invoke-PodeMiddleware -Times 2 -Scope It
-            Should -Invoke Invoke-PodeScriptBlock -Times 1 -Scope It
+            Should-Invoke Set-PodeResponseStatus -Times 0 -Scope It
+            Should-Invoke Invoke-PodeMiddleware -Times 2 -Scope It
+            Should-Invoke Invoke-PodeScriptBlock -Times 1 -Scope It
         }
 
         It 'Runs the server, errors in middleware' {
@@ -201,10 +201,10 @@ InModuleScope -ModuleName 'Pode' {
                 path                  = '/api/users'
             }
 
-            $result | Should -Not -Be $null
+            $result | Should-NotBeNull
 
-            Should -Invoke Set-PodeResponseStatus -Times 1 -Scope It
-            Should -Invoke Invoke-PodeMiddleware -Times 1 -Scope It
+            Should-Invoke Set-PodeResponseStatus -Times 1 -Scope It
+            Should-Invoke Invoke-PodeMiddleware -Times 1 -Scope It
         }
 
         It 'Runs the server, errors in endware' {
@@ -218,10 +218,10 @@ InModuleScope -ModuleName 'Pode' {
                 path                  = '/api/users'
             }
 
-            { Start-PodeAwsLambdaServer -Data $d } | Should -Throw -ExpectedMessage 'some error'
+            { Start-PodeAwsLambdaServer -Data $d } | Should-Throw -ExceptionMessage 'some error'
 
-            Should -Invoke Set-PodeResponseStatus -Times 0 -Scope It
-            Should -Invoke Invoke-PodeMiddleware -Times 1 -Scope It
+            Should-Invoke Set-PodeResponseStatus -Times 0 -Scope It
+            Should-Invoke Invoke-PodeMiddleware -Times 1 -Scope It
         }
     }
 }

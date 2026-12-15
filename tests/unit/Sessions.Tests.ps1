@@ -13,7 +13,7 @@ InModuleScope -ModuleName 'Pode' {
                     }
                 }
 
-                { Get-PodeSession } | Should -Throw -ErrorId 'ParameterArgumentValidationErrorEmptyStringNotAllowed,Test-PodeCookieSigned'
+                { Get-PodeSession } | Should-Throw -FullyQualifiedErrorId 'ParameterArgumentValidationErrorEmptyStringNotAllowed,Test-PodeCookieSigned'
             }
 
             It 'Throws an empry string value error' {
@@ -25,7 +25,7 @@ InModuleScope -ModuleName 'Pode' {
                     }
                 }
 
-                { Get-PodeSession } | Should -Throw -ErrorId 'ParameterArgumentValidationErrorEmptyStringNotAllowed,Test-PodeCookieSigned'
+                { Get-PodeSession } | Should-Throw -FullyQualifiedErrorId 'ParameterArgumentValidationErrorEmptyStringNotAllowed,Test-PodeCookieSigned'
             }
         }
 
@@ -45,7 +45,7 @@ InModuleScope -ModuleName 'Pode' {
                 }
 
                 $data = Get-PodeSession
-                $data | Should -Be $null
+                $data | Should-BeNull
             }
 
             It 'Returns no session details for invalid signed sessionId' {
@@ -68,7 +68,7 @@ InModuleScope -ModuleName 'Pode' {
                 }
 
                 $data = Get-PodeSession
-                $data | Should -Be $null
+                $data | Should-BeNull
             }
 
             It 'Returns session details' {
@@ -91,9 +91,9 @@ InModuleScope -ModuleName 'Pode' {
                 }
 
                 $data = Get-PodeSession
-                $data | Should -Not -Be $null
-                $data.Id | Should -Be 'value'
-                $data.Name | Should -Be 'pode.sid'
+                $data | Should-NotBeNull
+                $data.Id | Should-Be 'value'
+                $data.Name | Should-Be 'pode.sid'
             }
         }
     }
@@ -101,7 +101,7 @@ InModuleScope -ModuleName 'Pode' {
     Describe 'Set-PodeSessionDataHash' {
         Context 'Invalid parameters supplied' {
             It 'Throws null value error' {
-                { Set-PodeSessionDataHash } | Should -Throw -ExpectedMessage $PodeLocale.noSessionToCalculateDataHashExceptionMessage #'*No session available*'
+                { Set-PodeSessionDataHash } | Should-Throw -ExceptionMessage $PodeLocale.noSessionToCalculateDataHashExceptionMessage #'*No session available*'
             }
         }
 
@@ -111,13 +111,13 @@ InModuleScope -ModuleName 'Pode' {
                     Session = @{}
                 }
                 Set-PodeSessionDataHash
-                $WebEvent.Session.Data | Should -Not -Be $null
+                $WebEvent.Session.Data | Should-NotBeNull
 
                 $crypto = [System.Security.Cryptography.SHA256]::Create()
                 $hash = $crypto.ComputeHash([System.Text.Encoding]::UTF8.GetBytes(($WebEvent.Session.Data | ConvertTo-Json -Depth 10 -Compress)))
                 $hash = [System.Convert]::ToBase64String($hash)
 
-                $WebEvent.Session.DataHash | Should -Be $hash
+                $WebEvent.Session.DataHash | Should-Be $hash
             }
 
             It 'Sets a hash for data' {
@@ -125,13 +125,13 @@ InModuleScope -ModuleName 'Pode' {
                     Session = @{ 'Data' = @{ 'Counter' = 2; } }
                 }
                 Set-PodeSessionDataHash
-                $WebEvent.Session.Data | Should -Not -Be $null
+                $WebEvent.Session.Data | Should-NotBeNull
 
                 $crypto = [System.Security.Cryptography.SHA256]::Create()
                 $hash = $crypto.ComputeHash([System.Text.Encoding]::UTF8.GetBytes(($WebEvent.Session.Data | ConvertTo-Json -Depth 10 -Compress)))
                 $hash = [System.Convert]::ToBase64String($hash)
 
-                $WebEvent.Session.DataHash | Should -Be $hash
+                $WebEvent.Session.DataHash | Should-Be $hash
             }
         }
     }
@@ -160,16 +160,16 @@ InModuleScope -ModuleName 'Pode' {
             $WebEvent.Session = New-PodeSession
             Set-PodeSessionDataHash
 
-            $WebEvent.Session | Should -Not -Be $null
-            $WebEvent.Session.Id | Should -Be 'value'
-            $WebEvent.Session.Name | Should -Be 'pode.sid'
-            $WebEvent.Session.Data.Count | Should -Be 0
+            $WebEvent.Session | Should-NotBeNull
+            $WebEvent.Session.Id | Should-Be 'value'
+            $WebEvent.Session.Name | Should-Be 'pode.sid'
+            $WebEvent.Session.Data.Count | Should-Be 0
 
             $crypto = [System.Security.Cryptography.SHA256]::Create()
             $hash = $crypto.ComputeHash([System.Text.Encoding]::UTF8.GetBytes(($WebEvent.Session.Data | ConvertTo-Json -Depth 10 -Compress)))
             $hash = [System.Convert]::ToBase64String($hash)
 
-            $WebEvent.Session.DataHash | Should -Be $hash
+            $WebEvent.Session.DataHash | Should-Be $hash
         }
     }
 
@@ -179,14 +179,14 @@ InModuleScope -ModuleName 'Pode' {
                 $WebEvent = @{
                     Session = @{}
                 }
-                Test-PodeSessionDataHash | Should -Be $false
+                Test-PodeSessionDataHash | Should-Be $false
             }
 
             It 'Returns false for invalid hash' {
                 $WebEvent = @{
                     Session = @{ 'DataHash' = 'fake' }
                 }
-                Test-PodeSessionDataHash | Should -Be $false
+                Test-PodeSessionDataHash | Should-Be $false
             }
 
             It 'Returns true for a valid hash' {
@@ -201,7 +201,7 @@ InModuleScope -ModuleName 'Pode' {
                 $hash = [System.Convert]::ToBase64String($hash)
                 $WebEvent.Session.DataHash = $hash
 
-                Test-PodeSessionDataHash | Should -Be $true
+                Test-PodeSessionDataHash | Should-Be $true
             }
         }
     }
@@ -209,13 +209,13 @@ InModuleScope -ModuleName 'Pode' {
     Describe 'Get-PodeSessionInMemStore' {
         It 'Returns a valid storage object' {
             $store = Get-PodeSessionInMemStore
-            $store | Should -Not -Be $null
+            $store | Should-NotBeNull
 
             $members = @(($store | Get-Member).Name)
-            $members.Contains('Memory' ) | Should -Be $true
-            $members.Contains('Delete' ) | Should -Be $true
-            $members.Contains('Get' ) | Should -Be $true
-            $members.Contains('Set' ) | Should -Be $true
+            $members.Contains('Memory' ) | Should-Be $true
+            $members.Contains('Delete' ) | Should-Be $true
+            $members.Contains('Get' ) | Should-Be $true
+            $members.Contains('Set' ) | Should-Be $true
         }
     }
 
@@ -223,8 +223,8 @@ InModuleScope -ModuleName 'Pode' {
         It 'Adds a new schedule for clearing down' {
             $PodeContext = @{ 'Schedules' = @{ Items = @{} } }
             Set-PodeSessionInMemClearDown
-            $PodeContext.Schedules.Items.Count | Should -Be 1
-            $PodeContext.Schedules.Items.Contains('__pode_session_inmem_cleanup__') | Should -Be $true
+            $PodeContext.Schedules.Items.Count | Should-Be 1
+            $PodeContext.Schedules.Items.Contains('__pode_session_inmem_cleanup__') | Should-Be $true
         }
     }
 
@@ -243,15 +243,15 @@ InModuleScope -ModuleName 'Pode' {
 
             Set-PodeSession
 
-            Should -Invoke Set-PodeCookie -Times 1 -Scope It
-            Should -Invoke Get-PodeSessionExpiry -Times 1 -Scope It
+            Should-Invoke Set-PodeCookie -Times 1 -Scope It
+            Should-Invoke Get-PodeSessionExpiry -Times 1 -Scope It
         }
     }
 
     Describe 'Remove-PodeSession' {
         It 'Throws an error if sessions are not configured' {
             Mock Test-PodeSessionsEnabled { return $false }
-            { Remove-PodeSession } | Should -Throw $PodeLocale.sessionsNotConfiguredExceptionMessage # Sessions have not been configured.
+            { Remove-PodeSession } | Should-Throw -ExceptionMessage $PodeLocale.sessionsNotConfiguredExceptionMessage # Sessions have not been configured.
         }
 
         It 'Does nothing if there is no session' {
@@ -261,7 +261,7 @@ InModuleScope -ModuleName 'Pode' {
             $WebEvent = @{}
             Remove-PodeSession
 
-            Should -Invoke Remove-PodeAuthSession -Times 0 -Scope It
+            Should-Invoke Remove-PodeAuthSession -Times 0 -Scope It
         }
 
         It 'Call removes the session' {
@@ -271,20 +271,20 @@ InModuleScope -ModuleName 'Pode' {
             $WebEvent = @{ Session = @{} }
             Remove-PodeSession
 
-            Should -Invoke Remove-PodeAuthSession -Times 1 -Scope It
+            Should-Invoke Remove-PodeAuthSession -Times 1 -Scope It
         }
     }
 
     Describe 'Save-PodeSession' {
         It 'Throws an error if sessions are not configured' {
             Mock Test-PodeSessionsEnabled { return $false }
-            { Save-PodeSession } | Should -Throw $PodeLocale.sessionsNotConfiguredExceptionMessage # Sessions have not been configured.
+            { Save-PodeSession } | Should-Throw -ExceptionMessage $PodeLocale.sessionsNotConfiguredExceptionMessage # Sessions have not been configured.
         }
 
         It 'Throws error if there is no session' {
             Mock Test-PodeSessionsEnabled { return $true }
             $WebEvent = @{}
-            { Save-PodeSession } | Should -Throw -ExpectedMessage $PodeLocale.noSessionAvailableToSaveExceptionMessage # There is no session available to save.
+            { Save-PodeSession } | Should-Throw -ExceptionMessage $PodeLocale.noSessionAvailableToSaveExceptionMessage # There is no session available to save.
         }
 
         It 'Call saves the session' {
@@ -297,7 +297,7 @@ InModuleScope -ModuleName 'Pode' {
             }
 
             Save-PodeSession
-            Should -Invoke Save-PodeSessionInternal -Times 1 -Scope It
+            Should-Invoke Save-PodeSessionInternal -Times 1 -Scope It
         }
     }
 }

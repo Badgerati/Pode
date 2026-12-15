@@ -16,26 +16,26 @@ InModuleScope -ModuleName 'Pode' {
         Context 'Valid parameters' {
             It 'Adds single IP address' {
                 Add-PodeLimitRule -Type 'IP' -Values '127.0.0.1' -Limit 1 -Seconds 1
-                Should -Invoke New-PodeLimitIPComponent -Times 1 -Scope It
-                Should -Invoke Add-PodeLimitRateRule -Times 1 -Scope It
+                Should-Invoke New-PodeLimitIPComponent -Times 1 -Scope It
+                Should-Invoke Add-PodeLimitRateRule -Times 1 -Scope It
             }
 
             It 'Adds single subnet' {
                 Add-PodeLimitRule -Type 'IP' -Values '10.10.0.0/24' -Limit 1 -Seconds 1
-                Should -Invoke New-PodeLimitIPComponent -Times 1 -Scope It
-                Should -Invoke Add-PodeLimitRateRule -Times 1 -Scope It
+                Should-Invoke New-PodeLimitIPComponent -Times 1 -Scope It
+                Should-Invoke Add-PodeLimitRateRule -Times 1 -Scope It
             }
 
             It 'Adds 3 IP addresses' {
                 Add-PodeLimitRule -Type 'IP' -Values @('127.0.0.1', '127.0.0.2', '127.0.0.3') -Limit 1 -Seconds 1
-                Should -Invoke New-PodeLimitIPComponent -Times 1 -Scope It
-                Should -Invoke Add-PodeLimitRateRule -Times 1 -Scope It
+                Should-Invoke New-PodeLimitIPComponent -Times 1 -Scope It
+                Should-Invoke Add-PodeLimitRateRule -Times 1 -Scope It
             }
 
             It 'Adds 3 subnets' {
                 Add-PodeLimitRule -Type 'IP' -Value @('10.10.0.0/24', '10.10.1.0/24', '10.10.2.0/24') -Limit 1 -Seconds 1
-                Should -Invoke New-PodeLimitIPComponent -Times 1 -Scope It
-                Should -Invoke Add-PodeLimitRateRule -Times 1 -Scope It
+                Should-Invoke New-PodeLimitIPComponent -Times 1 -Scope It
+                Should-Invoke Add-PodeLimitRateRule -Times 1 -Scope It
             }
         }
     }
@@ -48,26 +48,26 @@ InModuleScope -ModuleName 'Pode' {
         Context 'Valid parameters' {
             It 'Adds single IP address' {
                 Add-PodeAccessRule -Access 'Allow' -Type 'IP' -Values '127.0.0.1'
-                Should -Invoke New-PodeLimitIPComponent -Times 1 -Scope It
-                Should -Invoke Add-PodeLimitAccessRule -Times 1 -Scope It
+                Should-Invoke New-PodeLimitIPComponent -Times 1 -Scope It
+                Should-Invoke Add-PodeLimitAccessRule -Times 1 -Scope It
             }
 
             It 'Adds single subnet' {
                 Add-PodeAccessRule -Access 'Allow' -Type 'IP' -Values '10.10.0.0/24'
-                Should -Invoke New-PodeLimitIPComponent -Times 1 -Scope It
-                Should -Invoke Add-PodeLimitAccessRule -Times 1 -Scope It
+                Should-Invoke New-PodeLimitIPComponent -Times 1 -Scope It
+                Should-Invoke Add-PodeLimitAccessRule -Times 1 -Scope It
             }
 
             It 'Adds 3 IP addresses' {
                 Add-PodeAccessRule -Access 'Allow' -Type 'IP' -Values @('127.0.0.1', '127.0.0.2', '127.0.0.3')
-                Should -Invoke New-PodeLimitIPComponent -Times 1 -Scope It
-                Should -Invoke Add-PodeLimitAccessRule -Times 1 -Scope It
+                Should-Invoke New-PodeLimitIPComponent -Times 1 -Scope It
+                Should-Invoke Add-PodeLimitAccessRule -Times 1 -Scope It
             }
 
             It 'Adds 3 subnets' {
                 Add-PodeAccessRule -Access 'Allow' -Type 'IP' -Values @('10.10.0.0/24', '10.10.1.0/24', '10.10.2.0/24')
-                Should -Invoke New-PodeLimitIPComponent -Times 1 -Scope It
-                Should -Invoke Add-PodeLimitAccessRule -Times 1 -Scope It
+                Should-Invoke New-PodeLimitIPComponent -Times 1 -Scope It
+                Should-Invoke Add-PodeLimitAccessRule -Times 1 -Scope It
             }
         }
     }
@@ -80,8 +80,8 @@ InModuleScope -ModuleName 'Pode' {
 
             Enable-PodeCsrfMiddleware
 
-            Should -Invoke New-PodeMiddleware -Times 1 -Scope It
-            Should -Invoke Add-PodeMiddleware -Times 1 -Scope It
+            Should-Invoke New-PodeMiddleware -Times 1 -Scope It
+            Should-Invoke Add-PodeMiddleware -Times 1 -Scope It
         }
     }
 
@@ -90,7 +90,7 @@ InModuleScope -ModuleName 'Pode' {
             Mock Test-PodeCsrfConfigured { return $true }
             Mock New-PodeMiddleware { return { write-host 'hello' } }
 
-            (Get-PodeCsrfMiddleware).ToString() | Should -Be ({ write-host 'hello' }).ToString()
+            (Get-PodeCsrfMiddleware).ToString() | Should-Be ({ write-host 'hello' }).ToString()
         }
     }
 
@@ -100,7 +100,7 @@ InModuleScope -ModuleName 'Pode' {
             Mock New-PodeCsrfSecret { return 'secret' }
             Mock New-PodeSalt { return 'salt' }
             Mock Invoke-PodeSHA256Hash { return 'salt-secret' }
-            New-PodeCsrfToken | Should -Be 't:salt.salt-secret'
+            New-PodeCsrfToken | Should-Be 't:salt.salt-secret'
         }
     }
 
@@ -118,10 +118,10 @@ InModuleScope -ModuleName 'Pode' {
 
             Initialize-PodeCsrf -IgnoreMethods @('Get')
 
-            $PodeContext.Server.Cookies.Csrf.Name | Should -Be 'pode.csrf'
-            $PodeContext.Server.Cookies.Csrf.UseCookies | Should -Be $false
-            $PodeContext.Server.Cookies.Csrf.Secret | Should -Be ''
-            $PodeContext.Server.Cookies.Csrf.IgnoredMethods | Should -Be @('Get')
+            $PodeContext.Server.Cookies.Csrf.Name | Should-Be 'pode.csrf'
+            $PodeContext.Server.Cookies.Csrf.UseCookies | Should-Be $false
+            $PodeContext.Server.Cookies.Csrf.Secret | Should-Be ''
+            $PodeContext.Server.Cookies.Csrf.IgnoredMethods | Should-BeCollection @('Get')
         }
 
         It 'Runs csrf setup using cookies' {
@@ -137,10 +137,10 @@ InModuleScope -ModuleName 'Pode' {
 
             Initialize-PodeCsrf -IgnoreMethods @('Get') -UseCookies
 
-            $PodeContext.Server.Cookies.Csrf.Name | Should -Be 'pode.csrf'
-            $PodeContext.Server.Cookies.Csrf.UseCookies | Should -Be $true
-            $PodeContext.Server.Cookies.Csrf.Secret | Should -Be 'secret'
-            $PodeContext.Server.Cookies.Csrf.IgnoredMethods | Should -Be @('Get')
+            $PodeContext.Server.Cookies.Csrf.Name | Should-Be 'pode.csrf'
+            $PodeContext.Server.Cookies.Csrf.UseCookies | Should-Be $true
+            $PodeContext.Server.Cookies.Csrf.Secret | Should-Be 'secret'
+            $PodeContext.Server.Cookies.Csrf.IgnoredMethods | Should-BeCollection @('Get')
         }
     }
 
@@ -157,7 +157,7 @@ InModuleScope -ModuleName 'Pode' {
                 }
             }
 
-            Get-PodeCsrfToken | Should -Be 'Token'
+            Get-PodeCsrfToken | Should-Be 'Token'
         }
 
         It 'Returns the token from the query string' {
@@ -172,7 +172,7 @@ InModuleScope -ModuleName 'Pode' {
                 'Query' = @{ 'Key' = 'Token' }
             }
 
-            Get-PodeCsrfToken | Should -Be 'Token'
+            Get-PodeCsrfToken | Should-Be 'Token'
         }
 
         It 'Returns the token from the headers' {
@@ -188,7 +188,7 @@ InModuleScope -ModuleName 'Pode' {
                 'Request' = @{ 'Headers' = @{ 'Key' = 'Token' } }
             }
 
-            Get-PodeCsrfToken | Should -Be 'Token'
+            Get-PodeCsrfToken | Should-Be 'Token'
         }
 
         It 'Returns no token' {
@@ -204,49 +204,49 @@ InModuleScope -ModuleName 'Pode' {
                 'Request' = @{ 'Headers' = @{} }
             }
 
-            Get-PodeCsrfToken | Should -Be $null
+            Get-PodeCsrfToken | Should-BeNull
         }
     }
 
     Describe 'Test-PodeCsrfToken' {
         It 'Returns false for no secret' {
-            Test-PodeCsrfToken -Secret '' -Token 'value' | Should -Be $false
+            Test-PodeCsrfToken -Secret '' -Token 'value' | Should-Be $false
         }
 
         It 'Returns false for no token' {
-            Test-PodeCsrfToken -Secret 'key' -Token '' | Should -Be $false
+            Test-PodeCsrfToken -Secret 'key' -Token '' | Should-Be $false
         }
 
         It 'Returns false for no tag on token' {
-            Test-PodeCsrfToken -Secret 'key' -Token 'value' | Should -Be $false
+            Test-PodeCsrfToken -Secret 'key' -Token 'value' | Should-Be $false
         }
 
         It 'Returns false for no period in token' {
-            Test-PodeCsrfToken -Secret 'key' -Token 't:value' | Should -Be $false
+            Test-PodeCsrfToken -Secret 'key' -Token 't:value' | Should-Be $false
         }
 
         It 'Returns false for token mismatch' {
             Mock New-PodeCsrfToken { return 'value2' }
-            Test-PodeCsrfToken -Secret 'key' -Token 't:value1.signed' | Should -Be $false
+            Test-PodeCsrfToken -Secret 'key' -Token 't:value1.signed' | Should-Be $false
         }
 
         It 'Returns true for token match' {
             Mock Restore-PodeCsrfToken { return 't:value1.signed' }
-            Test-PodeCsrfToken -Secret 'key' -Token 't:value1.signed' | Should -Be $true
+            Test-PodeCsrfToken -Secret 'key' -Token 't:value1.signed' | Should-Be $true
         }
     }
 
     Describe 'New-PodeCsrfSecret' {
         It 'Returns an existing secret' {
             Mock Get-PodeCsrfSecret { return 'key' }
-            New-PodeCsrfSecret | Should -Be 'key'
+            New-PodeCsrfSecret | Should-Be 'key'
         }
 
         It 'Returns a new secret' {
             Mock Get-PodeCsrfSecret { return '' }
             Mock New-PodeGuid { return 'new-key' }
             Mock Set-PodeCsrfSecret { }
-            New-PodeCsrfSecret | Should -Be 'new-key'
+            New-PodeCsrfSecret | Should-Be 'new-key'
         }
     }
 
@@ -258,7 +258,7 @@ InModuleScope -ModuleName 'Pode' {
                 }
             }
 
-            { New-PodeCsrfToken } | Should -Throw -ExpectedMessage $PodeLocale.csrfMiddlewareNotInitializedExceptionMessage #CSRF Middleware has not been initialized.
+            { New-PodeCsrfToken } | Should-Throw -ExceptionMessage $PodeLocale.csrfMiddlewareNotInitializedExceptionMessage #CSRF Middleware has not been initialized.
         }
 
 
@@ -272,7 +272,7 @@ InModuleScope -ModuleName 'Pode' {
             }
             Mock New-PodeCsrfSecret { return 'new-key' }
             Mock New-PodeSalt { return 'new-salt' }
-            New-PodeCsrfToken | Should -Be 't:new-salt.new-salt-new-key'
+            New-PodeCsrfToken | Should-Be 't:new-salt.new-salt-new-key'
         }
     }
 
@@ -286,7 +286,7 @@ InModuleScope -ModuleName 'Pode' {
 
         It 'Returns a token for an existing secret/salt' {
 
-            Restore-PodeCsrfToken -Secret 'key' -Salt 'salt' | Should -Be 't:salt.salt-key'
+            Restore-PodeCsrfToken -Secret 'key' -Salt 'salt' | Should-Be 't:salt.salt-key'
         }
     }
 
@@ -306,7 +306,7 @@ InModuleScope -ModuleName 'Pode' {
 
             Set-PodeCsrfSecret -Secret 'some-secret'
 
-            $WebEvent.Session.Data['pode.csrf'] | Should -Be 'some-secret'
+            $WebEvent.Session.Data['pode.csrf'] | Should-Be 'some-secret'
         }
 
         It 'Sets the secret agaisnt a cookie' {
@@ -315,7 +315,7 @@ InModuleScope -ModuleName 'Pode' {
 
             Set-PodeCsrfSecret -Secret 'some-secret'
 
-            Should -Invoke Set-PodeCookie -Times 1 -Scope It
+            Should-Invoke Set-PodeCookie -Times 1 -Scope It
         }
     }
 
@@ -333,16 +333,16 @@ InModuleScope -ModuleName 'Pode' {
                 }
             }
 
-            Get-PodeCsrfSecret | Should -Be 'some-secret'
+            Get-PodeCsrfSecret | Should-Be 'some-secret'
         }
 
         It 'Gets the secret from a cookie' {
             $PodeContext.Server.Cookies.Csrf.UseCookies = $true
             Mock Get-PodeCookie { return @{ 'Value' = 'some-secret' } }
 
-            Get-PodeCsrfSecret | Should -Be 'some-secret'
+            Get-PodeCsrfSecret | Should-Be 'some-secret'
 
-            Should -Invoke Get-PodeCookie -Times 1 -Scope It
+            Should-Invoke Get-PodeCookie -Times 1 -Scope It
         }
     }
 }

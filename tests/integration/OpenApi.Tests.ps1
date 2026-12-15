@@ -231,7 +231,7 @@ Describe 'OpenAPI integration tests' {
                 $response = $json | ConvertFrom-Json -AsHashtable
             }
 
-            Compare-Hashtable $response $expected | Should -BeTrue
+            Compare-Hashtable $response $expected | Should-BeTruthy
 
         }
 
@@ -248,7 +248,7 @@ Describe 'OpenAPI integration tests' {
                 $expected = $fileContent | ConvertFrom-Json -AsHashtable
                 $response = $json | ConvertFrom-Json -AsHashtable
             }
-            Compare-Hashtable $response $expected | Should -BeTrue
+            Compare-Hashtable $response $expected | Should-BeTruthy
         }
     }
 }

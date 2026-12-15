@@ -53,7 +53,7 @@ Describe 'Exported Functions' {
             }
         }
 
-        $found | Should -Be @()
+        $found | Should-BeCollection @()
     }
 
     It 'Are in PSD1' {
@@ -67,7 +67,7 @@ Describe 'Exported Functions' {
             }
         }
 
-        $missing | Should -Be @()
+        $missing | Should-BeCollection @()
     }
 }
 
@@ -83,7 +83,7 @@ Describe 'Exported Aliases' {
             }
         }
 
-        $missing | Should -Be @()
+        $missing | Should-BeCollection @()
     }
 }
 
@@ -97,7 +97,7 @@ Describe 'All Functions' {
             }
         }
 
-        $found | Should -Be @()
+        $found | Should-BeCollection @()
     }
 
     It 'Use Approved Verbs' {
@@ -110,7 +110,7 @@ Describe 'All Functions' {
             }
         }
 
-        $found | Should -Be @()
+        $found | Should-BeCollection @()
     }
 }
 
@@ -124,7 +124,7 @@ Describe 'All Aliases' {
             }
         }
 
-        $found | Should -Be @()
+        $found | Should-BeCollection @()
     }
 
     It 'Use Approved Verbs' {
@@ -137,7 +137,7 @@ Describe 'All Aliases' {
             }
         }
 
-        $found | Should -Be @()
+        $found | Should-BeCollection @()
     }
 }
 
@@ -148,27 +148,27 @@ Describe 'Examples Script Headers' {
         }
         It 'should have a .SYNOPSIS section' {
             $hasSynopsis = $content -match '\.SYNOPSIS\s+([^\#]*)'
-            $hasSynopsis | Should -Be $true
+            $hasSynopsis | Should-Be $true
         }
 
         It 'should have a .DESCRIPTION section' {
             $hasDescription = $content -match '\.DESCRIPTION\s+([^\#]*)'
-            $hasDescription | Should -Be $true
+            $hasDescription | Should-Be $true
         }
 
         It 'should have a .NOTES section with Author and License' {
             $hasNotes = $content -match '\.NOTES\s+([^\#]*?)Author:\s*Pode Team\s*License:\s*MIT License'
-            $hasNotes | Should -Be $true
+            $hasNotes | Should-Be $true
         }
 
         It 'should have a .LINK section' {
             $hasDescription = $content -match '\.LINK\s+([^\#]*)'
-            $hasDescription | Should -Be $true
+            $hasDescription | Should-Be $true
         }
 
         It 'should have a .EXAMPLE section' {
             $hasDescription = $content -match '\.EXAMPLE\s+([^\#]*)'
-            $hasDescription | Should -Be $true
+            $hasDescription | Should-Be $true
         }
     }
 }
@@ -225,6 +225,28 @@ Describe 'Check for Duplicate Function Definitions' {
 
     It 'should not have duplicate function definitions' {
         # Assert no duplicate function definitions
-        $duplicatedFunctionNames.Count | Should -Be 0
+        $duplicatedFunctionNames.Count | Should-Be 0
+    }
+}
+
+Describe 'Test Assertions' {
+    It 'Use Pester 6 Should-* assertions, not the legacy Should syntax' {
+        $found = @()
+
+        foreach ($file in (Get-ChildItem -Path './tests' -Filter '*.ps1' -Recurse -File -Force)) {
+            # parse rather than text-match, so comments and strings mentioning the legacy syntax are ignored
+            $ast = [System.Management.Automation.Language.Parser]::ParseFile($file.FullName, [ref]$null, [ref]$null)
+            $legacy = $ast.FindAll({
+                    param($node)
+                    ($node -is [System.Management.Automation.Language.CommandAst]) -and
+                    ($node.GetCommandName() -imatch '^(Pester\\)?Should$')
+                }, $true)
+
+            foreach ($cmd in $legacy) {
+                $found += "$($file.FullName):$($cmd.Extent.StartLineNumber): $($cmd.Extent.Text)"
+            }
+        }
+
+        $found | Should-BeCollection @()
     }
 }

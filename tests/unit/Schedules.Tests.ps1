@@ -6,26 +6,26 @@ InModuleScope -ModuleName 'Pode' {
     Describe 'Find-PodeSchedule' {
         Context 'Invalid parameters supplied' {
             It 'Throw null name parameter error' {
-                { Find-PodeSchedule -Name $null } | Should -Throw -ErrorId 'ParameterArgumentValidationError,Find-PodeSchedule'
+                { Find-PodeSchedule -Name $null } | Should-Throw -FullyQualifiedErrorId 'ParameterArgumentValidationError,Find-PodeSchedule'
             }
 
             It 'Throw empty name parameter error' {
-                { Find-PodeSchedule -Name ([string]::Empty) } | Should -Throw -ErrorId 'ParameterArgumentValidationError,Find-PodeSchedule'
+                { Find-PodeSchedule -Name ([string]::Empty) } | Should-Throw -FullyQualifiedErrorId 'ParameterArgumentValidationError,Find-PodeSchedule'
             }
         }
 
         Context 'Valid values supplied' {
             It 'Returns null as the schedule does not exist' {
                 $PodeContext = @{ 'Schedules' = @{ Items = @{} }; }
-                Find-PodeSchedule -Name 'test' | Should -Be $null
+                Find-PodeSchedule -Name 'test' | Should-BeNull
             }
 
             It 'Returns schedule for name' {
                 $PodeContext = @{ 'Schedules' = @{ Items = @{ 'test' = @{ 'Name' = 'test'; }; } }; }
                 $result = (Find-PodeSchedule -Name 'test')
 
-                $result | Should -BeOfType System.Collections.Hashtable
-                $result.Name | Should -Be 'test'
+                $result | Should-HaveType System.Collections.Hashtable
+                $result.Name | Should-Be 'test'
             }
         }
     }
@@ -37,14 +37,14 @@ InModuleScope -ModuleName 'Pode' {
         It 'Throws error because schedule already exists' {
             $PodeContext = @{ 'Schedules' = @{ Items = @{ 'test' = $null }; } }
             $expectedMessage = ($PodeLocale.scheduleAlreadyDefinedExceptionMessage -f 'test' ).Replace('[', '`[').Replace(']', '`]') # -replace '\[', '`[' -replace '\]', '`]'
-            { Add-PodeSchedule -Name 'test' -Cron '@hourly' -ScriptBlock {} } | Should -Throw -ExpectedMessage $expectedMessage #'*already defined*'
+            { Add-PodeSchedule -Name 'test' -Cron '@hourly' -ScriptBlock {} } | Should-Throw -ExceptionMessage $expectedMessage #'*already defined*'
         }
 
         It 'Throws error because end time in the past' {
             $PodeContext = @{ 'Schedules' = @{ Items = @{} }; }
             $end = ([DateTime]::Now.AddHours(-1))
             $expectedMessage = ($PodeLocale.timerParameterMustBeGreaterscheduleEndTimeMustBeInFutureExceptionMessageThanZeroExceptionMessage -f 'test' ).Replace('[', '`[').Replace(']', '`]') # -replace '\[', '`[' -replace '\]', '`]'
-            { Add-PodeSchedule -Name 'test' -Cron '@hourly' -ScriptBlock {} -EndTime $end } | Should -Throw -ExpectedMessage $expectedMessage #'*the EndTime value must be in the future*'
+            { Add-PodeSchedule -Name 'test' -Cron '@hourly' -ScriptBlock {} -EndTime $end } | Should-Throw -ExceptionMessage $expectedMessage #'*the EndTime value must be in the future*'
         }
 
         It 'Throws error because start time is after end time' {
@@ -52,7 +52,7 @@ InModuleScope -ModuleName 'Pode' {
             $start = ([DateTime]::Now.AddHours(3))
             $end = ([DateTime]::Now.AddHours(1))
             $expectedMessage = ($PodeLocale.scheduleStartTimeAfterEndTimeExceptionMessage -f 'test').Replace('[', '`[').Replace(']', '`]') # -replace '\[', '`[' -replace '\]', '`]'
-            { Add-PodeSchedule -Name 'test' -Cron '@hourly' -ScriptBlock {} -StartTime $start -EndTime $end } | Should -Throw -ExpectedMessage $expectedMessage # [Schedule] {0}: Cannot have a 'StartTime' after the 'EndTime'
+            { Add-PodeSchedule -Name 'test' -Cron '@hourly' -ScriptBlock {} -StartTime $start -EndTime $end } | Should-Throw -ExceptionMessage $expectedMessage # [Schedule] {0}: Cannot have a 'StartTime' after the 'EndTime'
         }
 
         It 'Adds new schedule supplying everything' {
@@ -63,13 +63,13 @@ InModuleScope -ModuleName 'Pode' {
             Add-PodeSchedule -Name 'test' -Cron '@hourly' -ScriptBlock { Write-Host 'hello' } -StartTime $start -EndTime $end
 
             $schedule = $PodeContext.Schedules.Items['test']
-            $schedule | Should -Not -Be $null
-            $schedule.Name | Should -Be 'test'
-            $schedule.StartTime | Should -Be $start
-            $schedule.EndTime | Should -Be $end
-            $schedule.Script | Should -Not -Be $null
-            $schedule.Script.ToString() | Should -Be ({ Write-Host 'hello' }).ToString()
-            $schedule.Crons.Length | Should -Be 1
+            $schedule | Should-NotBeNull
+            $schedule.Name | Should-Be 'test'
+            $schedule.StartTime | Should-Be $start
+            $schedule.EndTime | Should-Be $end
+            $schedule.Script | Should-NotBeNull
+            $schedule.Script.ToString() | Should-Be ({ Write-Host 'hello' }).ToString()
+            $schedule.Crons.Length | Should-Be 1
         }
 
         It 'Adds new schedule with no start time' {
@@ -79,13 +79,13 @@ InModuleScope -ModuleName 'Pode' {
             Add-PodeSchedule -Name 'test' -Cron '@hourly' -ScriptBlock { Write-Host 'hello' } -EndTime $end
 
             $schedule = $PodeContext.Schedules.Items['test']
-            $schedule | Should -Not -Be $null
-            $schedule.Name | Should -Be 'test'
-            $schedule.StartTime | Should -Be $null
-            $schedule.EndTime | Should -Be $end
-            $schedule.Script | Should -Not -Be $null
-            $schedule.Script.ToString() | Should -Be ({ Write-Host 'hello' }).ToString()
-            $schedule.Crons.Length | Should -Be 1
+            $schedule | Should-NotBeNull
+            $schedule.Name | Should-Be 'test'
+            $schedule.StartTime | Should-BeNull
+            $schedule.EndTime | Should-Be $end
+            $schedule.Script | Should-NotBeNull
+            $schedule.Script.ToString() | Should-Be ({ Write-Host 'hello' }).ToString()
+            $schedule.Crons.Length | Should-Be 1
         }
 
         It 'Adds new schedule with no end time' {
@@ -95,13 +95,13 @@ InModuleScope -ModuleName 'Pode' {
             Add-PodeSchedule -Name 'test' -Cron '@hourly' -ScriptBlock { Write-Host 'hello' } -StartTime $start
 
             $schedule = $PodeContext.Schedules.Items['test']
-            $schedule | Should -Not -Be $null
-            $schedule.Name | Should -Be 'test'
-            $schedule.StartTime | Should -Be $start
-            $schedule.EndTime | Should -Be $null
-            $schedule.Script | Should -Not -Be $null
-            $schedule.Script.ToString() | Should -Be ({ Write-Host 'hello' }).ToString()
-            $schedule.Crons.Length | Should -Be 1
+            $schedule | Should-NotBeNull
+            $schedule.Name | Should-Be 'test'
+            $schedule.StartTime | Should-Be $start
+            $schedule.EndTime | Should-BeNull
+            $schedule.Script | Should-NotBeNull
+            $schedule.Script.ToString() | Should-Be ({ Write-Host 'hello' }).ToString()
+            $schedule.Crons.Length | Should-Be 1
         }
 
         It 'Adds new schedule with just a cron' {
@@ -110,13 +110,13 @@ InModuleScope -ModuleName 'Pode' {
             Add-PodeSchedule -Name 'test' -Cron '@hourly' -ScriptBlock { Write-Host 'hello' }
 
             $schedule = $PodeContext.Schedules.Items['test']
-            $schedule | Should -Not -Be $null
-            $schedule.Name | Should -Be 'test'
-            $schedule.StartTime | Should -Be $null
-            $schedule.EndTime | Should -Be $null
-            $schedule.Script | Should -Not -Be $null
-            $schedule.Script.ToString() | Should -Be ({ Write-Host 'hello' }).ToString()
-            $schedule.Crons.Length | Should -Be 1
+            $schedule | Should-NotBeNull
+            $schedule.Name | Should-Be 'test'
+            $schedule.StartTime | Should-BeNull
+            $schedule.EndTime | Should-BeNull
+            $schedule.Script | Should-NotBeNull
+            $schedule.Script.ToString() | Should-Be ({ Write-Host 'hello' }).ToString()
+            $schedule.Crons.Length | Should-Be 1
         }
 
         It 'Adds new schedule with two crons' {
@@ -127,13 +127,13 @@ InModuleScope -ModuleName 'Pode' {
             Add-PodeSchedule -Name 'test' -Cron @('@minutely', '@hourly') -ScriptBlock { Write-Host 'hello' } -StartTime $start -EndTime $end
 
             $schedule = $PodeContext.Schedules.Items['test']
-            $schedule | Should -Not -Be $null
-            $schedule.Name | Should -Be 'test'
-            $schedule.StartTime | Should -Be $start
-            $schedule.EndTime | Should -Be $end
-            $schedule.Script | Should -Not -Be $null
-            $schedule.Script.ToString() | Should -Be ({ Write-Host 'hello' }).ToString()
-            $schedule.Crons.Length | Should -Be 2
+            $schedule | Should-NotBeNull
+            $schedule.Name | Should-Be 'test'
+            $schedule.StartTime | Should-Be $start
+            $schedule.EndTime | Should-Be $end
+            $schedule.Script | Should-NotBeNull
+            $schedule.Script.ToString() | Should-Be ({ Write-Host 'hello' }).ToString()
+            $schedule.Crons.Length | Should-Be 2
         }
     }
 
@@ -141,7 +141,7 @@ InModuleScope -ModuleName 'Pode' {
         It 'Returns no schedules' {
             $PodeContext = @{ Schedules = @{ Items = @{} } }
             $schedules = Get-PodeSchedule
-            $schedules.Length | Should -Be 0
+            $schedules.Length | Should-Be 0
         }
 
         It 'Returns 1 schedule by name' {
@@ -151,12 +151,12 @@ InModuleScope -ModuleName 'Pode' {
 
             Add-PodeSchedule -Name 'test1' -Cron '@hourly' -ScriptBlock { Write-Host 'hello' } -StartTime $start -EndTime $end
             $schedules = Get-PodeSchedule
-            $schedules.Length | Should -Be 1
+            $schedules.Length | Should-Be 1
 
-            $schedules.Name | Should -Be 'test1'
-            $schedules.StartTime | Should -Be $start
-            $schedules.EndTime | Should -Be $end
-            $schedules.Limit | Should -Be 0
+            $schedules.Name | Should-Be 'test1'
+            $schedules.StartTime | Should-Be $start
+            $schedules.EndTime | Should-Be $end
+            $schedules.Limit | Should-Be 0
         }
 
         It 'Returns 1 schedule by start time' {
@@ -166,12 +166,12 @@ InModuleScope -ModuleName 'Pode' {
 
             Add-PodeSchedule -Name 'test1' -Cron '@hourly' -ScriptBlock { Write-Host 'hello' } -StartTime $start -EndTime $end
             $schedules = Get-PodeSchedule -StartTime $start.AddHours(1)
-            $schedules.Length | Should -Be 1
+            $schedules.Length | Should-Be 1
 
-            $schedules.Name | Should -Be 'test1'
-            $schedules.StartTime | Should -Be $start
-            $schedules.EndTime | Should -Be $end
-            $schedules.Limit | Should -Be 0
+            $schedules.Name | Should-Be 'test1'
+            $schedules.StartTime | Should-Be $start
+            $schedules.EndTime | Should-Be $end
+            $schedules.Limit | Should-Be 0
         }
 
         It 'Returns 1 schedule by end time' {
@@ -181,12 +181,12 @@ InModuleScope -ModuleName 'Pode' {
 
             Add-PodeSchedule -Name 'test1' -Cron '@hourly' -ScriptBlock { Write-Host 'hello' } -StartTime $start -EndTime $end
             $schedules = Get-PodeSchedule -EndTime $end
-            $schedules.Length | Should -Be 1
+            $schedules.Length | Should-Be 1
 
-            $schedules.Name | Should -Be 'test1'
-            $schedules.StartTime | Should -Be $start
-            $schedules.EndTime | Should -Be $end
-            $schedules.Limit | Should -Be 0
+            $schedules.Name | Should-Be 'test1'
+            $schedules.StartTime | Should-Be $start
+            $schedules.EndTime | Should-Be $end
+            $schedules.Limit | Should-Be 0
         }
 
         It 'Returns 1 schedule by both start and end time' {
@@ -196,12 +196,12 @@ InModuleScope -ModuleName 'Pode' {
 
             Add-PodeSchedule -Name 'test1' -Cron '@hourly' -ScriptBlock { Write-Host 'hello' } -StartTime $start -EndTime $end
             $schedules = Get-PodeSchedule -StartTime $start.AddHours(1) -EndTime $end
-            $schedules.Length | Should -Be 1
+            $schedules.Length | Should-Be 1
 
-            $schedules.Name | Should -Be 'test1'
-            $schedules.StartTime | Should -Be $start
-            $schedules.EndTime | Should -Be $end
-            $schedules.Limit | Should -Be 0
+            $schedules.Name | Should-Be 'test1'
+            $schedules.StartTime | Should-Be $start
+            $schedules.EndTime | Should-Be $end
+            $schedules.Limit | Should-Be 0
         }
 
         It 'Returns no schedules by end time before start' {
@@ -211,7 +211,7 @@ InModuleScope -ModuleName 'Pode' {
 
             Add-PodeSchedule -Name 'test1' -Cron '@hourly' -ScriptBlock { Write-Host 'hello' } -StartTime $start -EndTime $end
             $schedules = Get-PodeSchedule -EndTime $start.AddHours(-1)
-            $schedules.Length | Should -Be 0
+            $schedules.Length | Should-Be 0
         }
 
         It 'Returns no schedules by start time after end' {
@@ -221,7 +221,7 @@ InModuleScope -ModuleName 'Pode' {
 
             Add-PodeSchedule -Name 'test1' -Cron '@hourly' -ScriptBlock { Write-Host 'hello' } -StartTime $start -EndTime $end
             $schedules = Get-PodeSchedule -StartTime $end.AddHours(1)
-            $schedules.Length | Should -Be 0
+            $schedules.Length | Should-Be 0
         }
 
         It 'Returns 2 schedules by name' {
@@ -234,7 +234,7 @@ InModuleScope -ModuleName 'Pode' {
             Add-PodeSchedule -Name 'test3' -Cron '@hourly' -ScriptBlock { Write-Host 'hello' } -StartTime $start -EndTime $end
 
             $schedules = Get-PodeSchedule -Name test1, test2
-            $schedules.Length | Should -Be 2
+            $schedules.Length | Should-Be 2
         }
 
         It 'Returns all schedules' {
@@ -247,7 +247,7 @@ InModuleScope -ModuleName 'Pode' {
             Add-PodeSchedule -Name 'test3' -Cron '@hourly' -ScriptBlock { Write-Host 'hello' } -StartTime $start -EndTime $end
 
             $schedules = Get-PodeSchedule
-            $schedules.Length | Should -Be 3
+            $schedules.Length | Should-Be 3
         }
     }
 
@@ -262,7 +262,7 @@ InModuleScope -ModuleName 'Pode' {
 
             $expected = $start.AddHours(1)
             $expected = [datetime]::new($expected.Year, $expected.Month, $expected.Day, $expected.Hour, 0, 0)
-            $trigger | Should -Be $expected
+            $trigger | Should-Be $expected
         }
 
         It 'Returns next trigger time from date' {
@@ -275,7 +275,7 @@ InModuleScope -ModuleName 'Pode' {
 
             $expected = $start.AddHours(2)
             $expected = [datetime]::new($expected.Year, $expected.Month, $expected.Day, $expected.Hour, 0, 0)
-            $trigger | Should -Be $expected
+            $trigger | Should-Be $expected
         }
     }
 
@@ -285,11 +285,11 @@ InModuleScope -ModuleName 'Pode' {
 
             Add-PodeSchedule -Name 'test' -Cron '@hourly' -ScriptBlock { Write-Host 'hello' }
 
-            $PodeContext.Schedules.Items['test'] | Should -Not -Be $null
+            $PodeContext.Schedules.Items['test'] | Should-NotBeNull
 
             Remove-PodeSchedule -Name 'test'
 
-            $PodeContext.Schedules.Items['test'] | Should -Be $null
+            $PodeContext.Schedules.Items['test'] | Should-BeNull
         }
     }
 
@@ -301,12 +301,12 @@ InModuleScope -ModuleName 'Pode' {
             Add-PodeSchedule -Name 'test1' -Cron '@hourly' -ScriptBlock { Write-Host 'hello1' }
             Add-PodeSchedule -Name 'test2' -Cron '@hourly' -ScriptBlock { Write-Host 'hello2' }
 
-            $PodeContext.Schedules.Items['test1'] | Should -Not -Be $null
-            $PodeContext.Schedules.Items['test2'] | Should -Not -Be $null
+            $PodeContext.Schedules.Items['test1'] | Should-NotBeNull
+            $PodeContext.Schedules.Items['test2'] | Should-NotBeNull
 
             Clear-PodeSchedules
 
-            $PodeContext.Schedules.Items.Count | Should -Be 0
+            $PodeContext.Schedules.Items.Count | Should-Be 0
         }
     }
 
@@ -314,23 +314,23 @@ InModuleScope -ModuleName 'Pode' {
         It 'Adds a new schedule, then edits the cron' {
             $PodeContext = @{ 'Schedules' = @{ Items = @{} }; }
             Add-PodeSchedule -Name 'test1' -Cron '@hourly' -ScriptBlock { Write-Host 'hello1' }
-            $PodeContext.Schedules.Items['test1'].Crons.Length | Should -Be 1
-            $PodeContext.Schedules.Items['test1'].Script.ToString() | Should -Be ({ Write-Host 'hello1' }).ToString()
+            $PodeContext.Schedules.Items['test1'].Crons.Length | Should-Be 1
+            $PodeContext.Schedules.Items['test1'].Script.ToString() | Should-Be ({ Write-Host 'hello1' }).ToString()
 
             Edit-PodeSchedule -Name 'test1' -Cron @('@minutely', '@hourly')
-            $PodeContext.Schedules.Items['test1'].Crons.Length | Should -Be 2
-            $PodeContext.Schedules.Items['test1'].Script.ToString() | Should -Be ({ Write-Host 'hello1' }).ToString()
+            $PodeContext.Schedules.Items['test1'].Crons.Length | Should-Be 2
+            $PodeContext.Schedules.Items['test1'].Script.ToString() | Should-Be ({ Write-Host 'hello1' }).ToString()
         }
 
         It 'Adds a new schedule, then edits the script' {
             $PodeContext = @{ 'Schedules' = @{ Items = @{} }; }
             Add-PodeSchedule -Name 'test1' -Cron '@hourly' -ScriptBlock { Write-Host 'hello1' }
-            $PodeContext.Schedules.Items['test1'].Crons.Length | Should -Be 1
-            $PodeContext.Schedules.Items['test1'].Script.ToString() | Should -Be ({ Write-Host 'hello1' }).ToString()
+            $PodeContext.Schedules.Items['test1'].Crons.Length | Should-Be 1
+            $PodeContext.Schedules.Items['test1'].Script.ToString() | Should-Be ({ Write-Host 'hello1' }).ToString()
 
             Edit-PodeSchedule -Name 'test1' -ScriptBlock { Write-Host 'hello2' }
-            $PodeContext.Schedules.Items['test1'].Crons.Length | Should -Be 1
-            $PodeContext.Schedules.Items['test1'].Script.ToString() | Should -Be ({ Write-Host 'hello2' }).ToString()
+            $PodeContext.Schedules.Items['test1'].Crons.Length | Should-Be 1
+            $PodeContext.Schedules.Items['test1'].Script.ToString() | Should-Be ({ Write-Host 'hello2' }).ToString()
         }
     }
 }

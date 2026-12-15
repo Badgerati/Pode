@@ -107,12 +107,12 @@ Describe 'Schedules' {
 
     It 'Schedule updates state value - full cron' {
         $result = Invoke-RestMethod -Uri "$($Endpoint)/test1" -Method Get
-        $result.Result | Should -Be 1337
+        $result.Result | Should-Be 1337
     }
 
     It 'Schedule updates state value - short cron' {
         $result = Invoke-RestMethod -Uri "$($Endpoint)/test2" -Method Get
-        $result.Result | Should -Be 314
+        $result.Result | Should-Be 314
     }
 
     It 'Check schedule events result' {
@@ -124,20 +124,20 @@ Describe 'Schedules' {
             }
             Start-Sleep -Seconds 10
         }
-        $result.ready | Should -BeTrue
-        $result.Count | Should -Be 2
-        $result.eventList.GetType() | Should -Be 'System.Object[]'
-        $result.eventList.Count | Should -Be 2
+        $result.ready | Should-BeTruthy
+        $result.Count | Should-Be 2
+        $result.eventList.GetType() | Should-Be 'System.Object[]'
+        $result.eventList.Count | Should-Be 2
 
 
         if ( $null -eq $result.eventList[0].Next  ) { $index = 0 } else { $index = 1 }
-        $result.eventList[$index].Message | Should -Be 'Hello, world!'
-        $result.eventList[$index].Last | Should -not -BeNullOrEmpty
-        $result.eventList[$index].next | Should -BeNullOrEmpty
+        $result.eventList[$index].Message | Should-Be 'Hello, world!'
+        $result.eventList[$index].Last | Should-NotBeNull
+        $result.eventList[$index].next | Should-BeNull
         if ($index -eq 0) { $index = 1 }else { $index = 0 }
-        $result.eventList[$index].Message | Should -Be 'Hello, world!'
-        $result.eventList[$index].Last | Should -not -BeNullOrEmpty
-        $result.eventList[$index].next | Should -not -BeNullOrEmpty
+        $result.eventList[$index].Message | Should-Be 'Hello, world!'
+        $result.eventList[$index].Last | Should-NotBeNull
+        $result.eventList[$index].next | Should-NotBeNull
     }
 
 }

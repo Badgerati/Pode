@@ -40,17 +40,17 @@ InModuleScope -ModuleName 'Pode' {
                     }
                     $result = New-PodeOAPropertyInternal -Type 'string' -Params $params
 
-                    $result.type | Should -Be 'string'
-                    $result.name | Should -Be 'TestName'
-                    $result.description | Should -Be 'Test description'
-                    $result.required | Should -Be $true
-                    $result.default | Should -Be 'DefaultValue'
+                    $result.type | Should-Be 'string'
+                    $result.name | Should-Be 'TestName'
+                    $result.description | Should-Be 'Test description'
+                    $result.required | Should-Be $true
+                    $result.default | Should-Be 'DefaultValue'
                 }
             }
 
             Context 'When no type is provided in parameters' {
                 It 'throws an exception' {
-                    { New-PodeOAPropertyInternal -Params @{} } | Should -Throw
+                    { New-PodeOAPropertyInternal -Params @{} } | Should-Throw
                 }
             }
 
@@ -65,7 +65,7 @@ InModuleScope -ModuleName 'Pode' {
                             'property2' = @{ 'type' = 'integer'; 'format' = 'int32' }
                         }
                     }
-                    { New-PodeOAPropertyInternal -Type 'string' -Params $params } | Should -Throw
+                    { New-PodeOAPropertyInternal -Type 'string' -Params $params } | Should-Throw
                 }
             }
         }
@@ -75,10 +75,10 @@ InModuleScope -ModuleName 'Pode' {
                 $headers = @(
                     @{ name = 'Content-Type'; type = 'string'; description = 'The MIME type of the body of the request' }
                 )
-                { ConvertTo-PodeOAHeaderProperty -Headers $headers } | Should -Not -Throw
+                $null = & { ConvertTo-PodeOAHeaderProperty -Headers $headers }
                 $result = ConvertTo-PodeOAHeaderProperty -Headers $headers
-                $result['Content-Type'].schema.type | Should -Be 'string'
-                $result['Content-Type'].description | Should -Be 'The MIME type of the body of the request'
+                $result['Content-Type'].schema.type | Should-Be 'string'
+                $result['Content-Type'].description | Should-Be 'The MIME type of the body of the request'
             }
 
             It 'Converts multiple headers' {
@@ -86,35 +86,35 @@ InModuleScope -ModuleName 'Pode' {
                     @{ name = 'Content-Type'; type = 'string' },
                     @{ name = 'Accept'; type = 'string' }
                 )
-                { ConvertTo-PodeOAHeaderProperty -Headers $headers } | Should -Not -Throw
+                $null = & { ConvertTo-PodeOAHeaderProperty -Headers $headers }
                 $result = ConvertTo-PodeOAHeaderProperty -Headers $headers
-                $result.Count | Should -Be 2
+                $result.Count | Should-Be 2
             }
 
             It 'Handles header without description' {
                 $headers = @(
                     @{ name = 'Authorization'; type = 'string' }
                 )
-                { ConvertTo-PodeOAHeaderProperty -Headers $headers } | Should -Not -Throw
+                $null = & { ConvertTo-PodeOAHeaderProperty -Headers $headers }
                 $result = ConvertTo-PodeOAHeaderProperty -Headers $headers
-                $result['Authorization'].schema.type | Should -Be 'string'
-                $result['Authorization'].PSObject.Properties.Name -notcontains 'description' | Should -Be $true
+                $result['Authorization'].schema.type | Should-Be 'string'
+                $result['Authorization'].PSObject.Properties.Name -notcontains 'description' | Should-Be $true
             }
 
             It 'Throws an exception for header without name' {
                 $headers = @(
                     @{ type = 'string'; description = 'Invalid header' }
                 )
-                { ConvertTo-PodeOAHeaderProperty -Headers $headers } | Should -Throw
+                { ConvertTo-PodeOAHeaderProperty -Headers $headers } | Should-Throw
             }
 
             It 'Handles additional properties in schema' {
                 $headers = @(
                     @{ name = 'Custom-Header'; type = 'integer'; maxLength = 10 }
                 )
-                { ConvertTo-PodeOAHeaderProperty -Headers $headers } | Should -Not -Throw
+                $null = & { ConvertTo-PodeOAHeaderProperty -Headers $headers }
                 $result = ConvertTo-PodeOAHeaderProperty -Headers $headers
-                $result['Custom-Header'].schema.maxLength | Should -Be 10
+                $result['Custom-Header'].schema.maxLength | Should-Be 10
             }
         }
 
@@ -125,9 +125,9 @@ InModuleScope -ModuleName 'Pode' {
                     type    = 'allOf'
                     schemas = @('Schema1', 'Schema2')
                 }
-                { ConvertTo-PodeOAOfProperty -Property $property -DefinitionTag 'default' } | Should -Not -Throw
+                $null = & { ConvertTo-PodeOAOfProperty -Property $property -DefinitionTag 'default' }
                 $result = ConvertTo-PodeOAOfProperty -Property $property -DefinitionTag 'default'
-                $result.allOf.Count | Should -Be 2
+                $result.allOf.Count | Should-Be 2
             }
 
             It "Converts property with 'oneOf' type" {
@@ -135,9 +135,9 @@ InModuleScope -ModuleName 'Pode' {
                     type    = 'oneOf'
                     schemas = @('Schema1')
                 }
-                { ConvertTo-PodeOAOfProperty -Property $property -DefinitionTag 'default' } | Should -Not -Throw
+                $null = & { ConvertTo-PodeOAOfProperty -Property $property -DefinitionTag 'default' }
                 $result = ConvertTo-PodeOAOfProperty -Property $property -DefinitionTag 'default'
-                $result.oneOf.Count | Should -Be 1
+                $result.oneOf.Count | Should-Be 1
             }
 
             It "Converts property with 'anyOf' type" {
@@ -145,9 +145,9 @@ InModuleScope -ModuleName 'Pode' {
                     type    = 'anyOf'
                     schemas = @(@{ type = 'string' }, @{ type = 'number' })
                 }
-                { ConvertTo-PodeOAOfProperty -Property $property -DefinitionTag 'default' } | Should -Not -Throw
+                $null = & { ConvertTo-PodeOAOfProperty -Property $property -DefinitionTag 'default' }
                 $result = ConvertTo-PodeOAOfProperty -Property $property -DefinitionTag 'default'
-                $result.anyOf.Count | Should -Be 2
+                $result.anyOf.Count | Should-Be 2
             }
 
             It "Returns empty for unsupported 'Of' type" {
@@ -155,9 +155,9 @@ InModuleScope -ModuleName 'Pode' {
                     type    = 'noneOf'
                     schemas = @('Schema1')
                 }
-                { ConvertTo-PodeOAOfProperty -Property $property -DefinitionTag 'default' } | Should -Not -Throw
+                $null = & { ConvertTo-PodeOAOfProperty -Property $property -DefinitionTag 'default' }
                 $result = ConvertTo-PodeOAOfProperty -Property $property -DefinitionTag 'default'
-                $result.Count | Should -Be 0
+                $result.Count | Should-Be 0
             }
 
             It 'Handles property with discriminator' {
@@ -166,9 +166,9 @@ InModuleScope -ModuleName 'Pode' {
                     schemas       = @('Schema1')
                     discriminator = 'TestDiscriminator'
                 }
-                { ConvertTo-PodeOAOfProperty -Property $property -DefinitionTag 'default' } | Should -Not -Throw
+                $null = & { ConvertTo-PodeOAOfProperty -Property $property -DefinitionTag 'default' }
                 $result = ConvertTo-PodeOAOfProperty -Property $property -DefinitionTag 'default'
-                $result.discriminator | Should -Be 'TestDiscriminator'
+                $result.discriminator | Should-Be 'TestDiscriminator'
             }
 
             It 'Handles mixed schema types' {
@@ -176,18 +176,18 @@ InModuleScope -ModuleName 'Pode' {
                     type    = 'anyOf'
                     schemas = @('Schema1', @{ type = 'string' })
                 }
-                { ConvertTo-PodeOAOfProperty -Property $property -DefinitionTag 'default' } | Should -Not -Throw
+                $null = & { ConvertTo-PodeOAOfProperty -Property $property -DefinitionTag 'default' }
                 $result = ConvertTo-PodeOAOfProperty -Property $property -DefinitionTag 'default'
-                $result.anyOf.Count | Should -Be 2
+                $result.anyOf.Count | Should-Be 2
             }
 
             It 'Handles empty schemas' {
                 $property = @{
                     type = 'allOf'
                 }
-                { ConvertTo-PodeOAOfProperty -Property $property -DefinitionTag 'default' } | Should -Not -Throw
+                $null = & { ConvertTo-PodeOAOfProperty -Property $property -DefinitionTag 'default' }
                 $result = ConvertTo-PodeOAOfProperty -Property $property -DefinitionTag 'default'
-                $result.allOf.Count | Should -Be 0
+                $result.allOf.Count | Should-Be 0
             }
         }
 
@@ -230,21 +230,21 @@ InModuleScope -ModuleName 'Pode' {
 
             It 'Returns true when name exists in all tags' {
                 $result = Test-PodeOAComponentExternalPath -Name 'MyComponentName' -DefinitionTag @('tag1', 'tag2')
-                $result | Should -Be $true
+                $result | Should-Be $true
             }
 
             It 'Returns false when name does not exist in some tags' {
                 $result = Test-PodeOAComponentExternalPath -Name 'MyComponentName' -DefinitionTag @('tag1', 'tag3')
-                $result | Should -Be $false
+                $result | Should-Be $false
             }
 
             It 'Returns false when name does not exist in any tags' {
                 $result = Test-PodeOAComponentExternalPath -Name 'NonExistentName' -DefinitionTag @('tag1', 'tag2', 'tag3')
-                $result | Should -Be $false
+                $result | Should-Be $false
             }
 
             It 'Handles empty definition tags' {
-                { Test-PodeOAComponentExternalPath -Name 'AnyName' -DefinitionTag @() } | Should -Throw
+                { Test-PodeOAComponentExternalPath -Name 'AnyName' -DefinitionTag @() } | Should-Throw
             }
 
         }
@@ -260,24 +260,24 @@ InModuleScope -ModuleName 'Pode' {
             }
 
             It 'Successfully applies authentication to a route for a single tag' {
-                { Set-PodeOAGlobalAuth -Name 'BasicAuth' -Route '/api/*' -DefinitionTag 'default' } | Should -Not -Throw
-                $PodeContext.Server.OpenAPI.Definitions.default.Security.Count | Should -Be 1
+                $null = & { Set-PodeOAGlobalAuth -Name 'BasicAuth' -Route '/api/*' -DefinitionTag 'default' }
+                $PodeContext.Server.OpenAPI.Definitions.default.Security.Count | Should-Be 1
             }
 
             It 'Throws an exception for non-existent authentication method' {
                 Mock Test-PodeAuthExists { return $false }
-                { Set-PodeOAGlobalAuth -Name 'InvalidAuth' -Route '/api/*' -DefinitionTag 'default' } | Should -Throw
+                { Set-PodeOAGlobalAuth -Name 'InvalidAuth' -Route '/api/*' -DefinitionTag 'default' } | Should-Throw
             }
 
             It 'Applies authentication to multiple definition tags' {
-                { Set-PodeOAGlobalAuth -Name 'BasicAuth' -Route '/api/*' -DefinitionTag @('default', 'alternative') } | Should -Not -Throw
-                $PodeContext.Server.OpenAPI.Definitions.default.Security.Count | Should -Be 1
-                $PodeContext.Server.OpenAPI.Definitions.alternative.Security.Count | Should -Be 1
+                $null = & { Set-PodeOAGlobalAuth -Name 'BasicAuth' -Route '/api/*' -DefinitionTag @('default', 'alternative') }
+                $PodeContext.Server.OpenAPI.Definitions.default.Security.Count | Should-Be 1
+                $PodeContext.Server.OpenAPI.Definitions.alternative.Security.Count | Should-Be 1
             }
 
             It 'Handles authentication methods with scopes' {
-                { Set-PodeOAGlobalAuth -Name 'BasicAuth' -Route '/api/*' -DefinitionTag 'default' } | Should -Not -Throw
-                $PodeContext.Server.OpenAPI.Definitions.default.Security[0].Definition.BasicAuth | Should -Be @('read', 'write')
+                $null = & { Set-PodeOAGlobalAuth -Name 'BasicAuth' -Route '/api/*' -DefinitionTag 'default' }
+                $PodeContext.Server.OpenAPI.Definitions.default.Security[0].Definition.BasicAuth | Should-BeCollection @('read', 'write')
             }
         }
 
@@ -290,29 +290,29 @@ InModuleScope -ModuleName 'Pode' {
 
             It 'Applies multiple authentication methods to a route' {
                 $route = @{ OpenApi = @{} }
-                { Set-PodeOAAuth -Route @($route) -Name @('BasicAuth', 'ApiKeyAuth') } | Should -Not -Throw
-                $route.OpenApi.Authentication.Count | Should -Be 2
+                $null = & { Set-PodeOAAuth -Route @($route) -Name @('BasicAuth', 'ApiKeyAuth') }
+                $route.OpenApi.Authentication.Count | Should-Be 2
             }
 
             It 'Throws an exception for non-existent authentication method' {
                 Mock Test-PodeAuthExists { return $false }
                 $route = @{ OpenApi = @{} }
-                { Set-PodeOAAuth -Route @($route) -Name 'InvalidAuth' } | Should -Throw
+                { Set-PodeOAAuth -Route @($route) -Name 'InvalidAuth' } | Should-Throw
             }
 
             It 'Allows anonymous access' {
                 $route = @{ OpenApi = @{ Authentication = @{} } }
-                { Set-PodeOAAuth -Route @($route) -Name 'BasicAuth' -AllowAnon } | Should -Not -Throw
-                $route.OpenApi.Authentication.keys -contains '%_allowanon_%' | Should -Be $true
-                $route.OpenApi.Authentication['%_allowanon_%'] | Should -BeNullOrEmpty
+                $null = & { Set-PodeOAAuth -Route @($route) -Name 'BasicAuth' -AllowAnon }
+                $route.OpenApi.Authentication.keys -contains '%_allowanon_%' | Should-Be $true
+                $route.OpenApi.Authentication['%_allowanon_%'] | Should-BeNull
             }
 
             It 'Applies both authenticated and anonymous access to a route' {
                 $route = @{ OpenApi = @{} }
-                { Set-PodeOAAuth -Route @($route) -Name @('BasicAuth') -AllowAnon } | Should -Not -Throw
-                $route.OpenApi.Authentication.Count | Should -Be 2
-                $route.OpenApi.Authentication[0].BasicAuth | Should  -BeNullOrEmpty
-                $route.OpenApi.Authentication[1].'%_allowanon_%' | Should  -BeNullOrEmpty
+                $null = & { Set-PodeOAAuth -Route @($route) -Name @('BasicAuth') -AllowAnon }
+                $route.OpenApi.Authentication.Count | Should-Be 2
+                $route.OpenApi.Authentication[0].BasicAuth | Should-BeNull
+                $route.OpenApi.Authentication[1].'%_allowanon_%' | Should-BeEmptyString
             }
         }
 
@@ -320,13 +320,13 @@ InModuleScope -ModuleName 'Pode' {
             It 'Returns the correct base OpenAPI object structure' {
                 $baseObject = Get-PodeOABaseObject
 
-                $baseObject | Should -BeOfType [hashtable]
-                $baseObject.info | Should -BeOfType [System.Collections.Specialized.OrderedDictionary]
-                $baseObject.Path | Should -BeNullOrEmpty
-                $baseObject.webhooks | Should -BeOfType [System.Collections.Specialized.OrderedDictionary]
-                $baseObject.components | Should -BeOfType [System.Collections.Specialized.OrderedDictionary]
-                $baseObject.tags | Should -BeOfType [System.Collections.Specialized.OrderedDictionary]
-                $baseObject.hiddenComponents | Should -BeOfType [hashtable]
+                $baseObject | Should-HaveType ([hashtable])
+                $baseObject.info | Should-HaveType ([System.Collections.Specialized.OrderedDictionary])
+                $baseObject.Path | Should-BeNull
+                $baseObject.webhooks | Should-HaveType ([System.Collections.Specialized.OrderedDictionary])
+                $baseObject.components | Should-HaveType ([System.Collections.Specialized.OrderedDictionary])
+                $baseObject.tags | Should-HaveType ([System.Collections.Specialized.OrderedDictionary])
+                $baseObject.hiddenComponents | Should-HaveType ([hashtable])
             }
         }
 
@@ -334,19 +334,19 @@ InModuleScope -ModuleName 'Pode' {
             It 'Initializes OpenAPI table with default settings' {
                 $openApiTable = Initialize-PodeOpenApiTable
 
-                $openApiTable | Should -BeOfType [hashtable]
-                $openApiTable.DefinitionTagSelectionStack -is [System.Collections.Generic.Stack[System.Object]] | Should -BeTrue
-                $openApiTable.SelectedDefinitionTag | Should -Be 'default'
-                $openApiTable.Definitions | Should -BeOfType [hashtable]
-                $openApiTable.Definitions['default'] | Should -BeOfType [hashtable]
+                $openApiTable | Should-HaveType ([hashtable])
+                $openApiTable.DefinitionTagSelectionStack -is [System.Collections.Generic.Stack[System.Object]] | Should-BeTruthy
+                $openApiTable.SelectedDefinitionTag | Should-Be 'default'
+                $openApiTable.Definitions | Should-HaveType ([hashtable])
+                $openApiTable.Definitions['default'] | Should-HaveType ([hashtable])
             }
 
             It 'Initializes OpenAPI table with custom definition tag' {
                 $customTag = 'api-v1'
                 $openApiTable = Initialize-PodeOpenApiTable -DefaultDefinitionTag $customTag
-                $openApiTable.SelectedDefinitionTag | Should -Be $customTag
-                $openApiTable.Definitions | Should -BeOfType [hashtable]
-                $openApiTable.Definitions[$customTag] | Should -BeOfType [hashtable]
+                $openApiTable.SelectedDefinitionTag | Should-Be $customTag
+                $openApiTable.Definitions | Should-HaveType ([hashtable])
+                $openApiTable.Definitions[$customTag] | Should-HaveType ([hashtable])
             }
         }
 
@@ -364,10 +364,10 @@ InModuleScope -ModuleName 'Pode' {
                 )
                 $result = ConvertTo-PodeOASchemaObjectProperty -Properties $properties -DefinitionTag 'myTag'
 
-                $result.Count | Should -Be 2
-                $result['prop1'].processed | Should -Be $true
-                $result['prop2'].processed | Should -Be $true
-                $result.keys -contains 'prop3' | Should -Be $false
+                $result.Count | Should-Be 2
+                $result['prop1'].processed | Should-Be $true
+                $result['prop2'].processed | Should-Be $true
+                $result.keys -contains 'prop3' | Should-Be $false
             }
 
             It 'Forms valid schema object for non-excluded properties' {
@@ -376,9 +376,9 @@ InModuleScope -ModuleName 'Pode' {
                 )
                 $result = ConvertTo-PodeOASchemaObjectProperty -Properties $properties -DefinitionTag 'myTag'
 
-                $result.Count | Should -Be 1
-                $result['prop1'].type | Should -Be 'string'
-                $result['prop1'].processed | Should -Be $true
+                $result.Count | Should-Be 1
+                $result['prop1'].type | Should-Be 'string'
+                $result['prop1'].processed | Should-Be $true
             }
         }
 
@@ -394,8 +394,8 @@ InModuleScope -ModuleName 'Pode' {
                 }
                 $result = ConvertTo-PodeOAObjectSchema -Content $content -DefinitionTag 'myTag'
 
-                $result.Keys -contains 'application/json' | Should -Be $true
-                $result['application/json'].schema.type | Should -Be 'string'
+                $result.Keys -contains 'application/json' | Should-Be $true
+                $result['application/json'].schema.type | Should-Be 'string'
             }
 
             It 'Handles array structures correctly' {
@@ -407,8 +407,8 @@ InModuleScope -ModuleName 'Pode' {
                 }
                 $result = ConvertTo-PodeOAObjectSchema -Content $content -DefinitionTag 'myTag'
 
-                $result['application/json'].schema.type | Should -Be 'array'
-                $result['application/json'].schema.Items.type | Should -Be 'string'
+                $result['application/json'].schema.type | Should-Be 'array'
+                $result['application/json'].schema.Items.type | Should-Be 'string'
             }
 
         }
@@ -417,17 +417,17 @@ InModuleScope -ModuleName 'Pode' {
 
             It 'should convert the path "/v4.2/:potato" to OpenAPI format' {
                 $result = ConvertTo-PodeOARoutePath -Path '/v4.2/:potato'
-                $result | Should -BeExactly '/v4.2/{potato}'
+                $result | Should-BeString '/v4.2/{potato}' -CaseSensitive
             }
 
             It 'should convert the path "/:potato" to OpenAPI format' {
                 $result = ConvertTo-PodeOARoutePath -Path '/:potato'
-                $result | Should -BeExactly '/{potato}'
+                $result | Should-BeString '/{potato}' -CaseSensitive
             }
 
             It 'should convert the path "/stores/order/:orderId/invoice" to OpenAPI format' {
                 $result = ConvertTo-PodeOARoutePath -Path '/stores/order/:orderId/invoice'
-                $result | Should -BeExactly '/stores/order/{orderId}/invoice'
+                $result | Should-BeString '/stores/order/{orderId}/invoice' -CaseSensitive
             }
 
 
