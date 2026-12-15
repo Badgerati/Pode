@@ -14,7 +14,7 @@ InModuleScope -ModuleName 'Pode' {
                     }
                 }
 
-                Test-PodeHeader -Name 'test' | Should -Be $true
+                Test-PodeHeader -Name 'test' | Should-Be $true
             }
 
             It 'Returns false for no value' {
@@ -23,7 +23,7 @@ InModuleScope -ModuleName 'Pode' {
                     }
                 }
 
-                Test-PodeHeader -Name 'test' | Should -Be $false
+                Test-PodeHeader -Name 'test' | Should-Be $false
             }
 
             It 'Returns false for not existing' {
@@ -32,7 +32,7 @@ InModuleScope -ModuleName 'Pode' {
                     }
                 }
 
-                Test-PodeHeader -Name 'test' | Should -Be $false
+                Test-PodeHeader -Name 'test' | Should-Be $false
             }
         }
 
@@ -48,7 +48,7 @@ InModuleScope -ModuleName 'Pode' {
                     }
                 }
 
-                Test-PodeHeader -Name 'test' | Should -Be $true
+                Test-PodeHeader -Name 'test' | Should-Be $true
             }
 
             It 'Returns false for no value' {
@@ -57,7 +57,7 @@ InModuleScope -ModuleName 'Pode' {
                     }
                 }
 
-                Test-PodeHeader -Name 'test' | Should -Be $false
+                Test-PodeHeader -Name 'test' | Should-Be $false
             }
 
             It 'Returns false for not existing' {
@@ -66,7 +66,7 @@ InModuleScope -ModuleName 'Pode' {
                     }
                 }
 
-                Test-PodeHeader -Name 'test' | Should -Be $false
+                Test-PodeHeader -Name 'test' | Should-Be $false
             }
         }
     }
@@ -83,7 +83,7 @@ InModuleScope -ModuleName 'Pode' {
                     }
                 }
 
-                Get-PodeHeader -Name 'test' | Should -Be $null
+                Get-PodeHeader -Name 'test' | Should-BeNull
             }
 
             It 'Returns null for not existing' {
@@ -94,7 +94,7 @@ InModuleScope -ModuleName 'Pode' {
                     }
                 }
 
-                Get-PodeHeader -Name 'test' | Should -Be $null
+                Get-PodeHeader -Name 'test' | Should-BeNull
             }
 
             It 'Returns a header' {
@@ -106,7 +106,7 @@ InModuleScope -ModuleName 'Pode' {
                 }
 
                 $h = Get-PodeHeader -Name 'test'
-                $h | Should -Be 'example'
+                $h | Should-Be 'example'
             }
         }
 
@@ -122,7 +122,7 @@ InModuleScope -ModuleName 'Pode' {
                     }
                 }
 
-                Get-PodeHeader -Name 'test' | Should -Be $null
+                Get-PodeHeader -Name 'test' | Should-BeNull
             }
 
             It 'Returns null for not existing' {
@@ -133,7 +133,7 @@ InModuleScope -ModuleName 'Pode' {
                     }
                 }
 
-                Get-PodeHeader -Name 'test' | Should -Be $null
+                Get-PodeHeader -Name 'test' | Should-BeNull
             }
 
             It 'Returns a header' {
@@ -145,7 +145,7 @@ InModuleScope -ModuleName 'Pode' {
                 }
 
                 $h = Get-PodeHeader -Name 'test'
-                $h | Should -Be 'example'
+                $h | Should-Be 'example'
             }
         }
     }
@@ -166,7 +166,7 @@ InModuleScope -ModuleName 'Pode' {
                 }
 
                 Set-PodeHeader -Name 'test' -Value 'example'
-                $WebEvent.Response.Headers['test'] | Should -Be 'example'
+                $WebEvent.Response.Headers['test'] | Should-Be 'example'
             }
         }
 
@@ -180,7 +180,7 @@ InModuleScope -ModuleName 'Pode' {
                 }
 
                 Set-PodeHeader -Name 'test' -Value 'example'
-                $WebEvent.Response.Headers['test'] | Should -Be 'example'
+                $WebEvent.Response.Headers['test'] | Should-Be 'example'
             }
         }
     }
@@ -198,7 +198,7 @@ InModuleScope -ModuleName 'Pode' {
             }
 
             Set-PodeServerHeader -Type 'Example'
-            $WebEvent.Response.Headers['Server'] | Should -Be 'Pode - Example'
+            $WebEvent.Response.Headers['Server'] | Should-Be 'Pode - Example'
         }
     }
 
@@ -218,7 +218,7 @@ InModuleScope -ModuleName 'Pode' {
                 }
 
                 Add-PodeHeader -Name 'test' -Value 'example'
-                $WebEvent.Response.Headers['test'] | Should -Be 'example'
+                $WebEvent.Response.Headers['test'] | Should-Be 'example'
             }
         }
 
@@ -236,7 +236,7 @@ InModuleScope -ModuleName 'Pode' {
                 }
 
                 Add-PodeHeader -Name 'test' -Value 'example'
-                $WebEvent.Response.Headers['test'] | Should -Be 'example'
+                $WebEvent.Response.Headers['test'] | Should-Be 'example'
             }
         }
     }

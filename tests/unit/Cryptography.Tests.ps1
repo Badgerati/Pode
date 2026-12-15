@@ -2,7 +2,7 @@ InModuleScope -ModuleName 'Pode' {
     Describe 'Invoke-PodeHMACSHA256Hash' {
         Context 'Valid parameters' {
             It 'Returns encrypted data' {
-                Invoke-PodeHMACSHA256Hash -Value 'value' -Secret 'key' | Should -Be 'kPv88V50o2uJ29sqch2a7P/f3dxcg+J/dZJZT3GTJIE='
+                Invoke-PodeHMACSHA256Hash -Value 'value' -Secret 'key' | Should-Be 'kPv88V50o2uJ29sqch2a7P/f3dxcg+J/dZJZT3GTJIE='
             }
         }
     }
@@ -10,44 +10,44 @@ InModuleScope -ModuleName 'Pode' {
     Describe 'Invoke-PodeSHA256Hash' {
         Context 'Invalid parameters supplied' {
             It 'Throws null value error' {
-                { Invoke-PodeSHA256Hash -Value $null } | Should -Throw -ErrorId 'ParameterArgumentValidationError,Invoke-PodeSHA256Hash'
+                { Invoke-PodeSHA256Hash -Value $null } | Should-Throw -FullyQualifiedErrorId 'ParameterArgumentValidationError,Invoke-PodeSHA256Hash'
             }
 
             It 'Throws empty value error' {
-                { Invoke-PodeSHA256Hash -Value '' } | Should -Throw -ErrorId 'ParameterArgumentValidationError,Invoke-PodeSHA256Hash'
+                { Invoke-PodeSHA256Hash -Value '' } | Should-Throw -FullyQualifiedErrorId 'ParameterArgumentValidationError,Invoke-PodeSHA256Hash'
             }
         }
 
         Context 'Valid parameters' {
             It 'Returns encrypted data' {
-                Invoke-PodeSHA256Hash -Value 'value' | Should -Be 'zUJATVKtVcz6mspK3IKKpYAK2dOFoGcfvL9yQRgyBhk='
+                Invoke-PodeSHA256Hash -Value 'value' | Should-Be 'zUJATVKtVcz6mspK3IKKpYAK2dOFoGcfvL9yQRgyBhk='
             }
         }
     }
 
     Describe 'New-PodeGuid' {
         It 'Returns a valid guid' {
-            (New-PodeGuid) | Should -Not -Be $null
+            (New-PodeGuid) | Should-NotBeNull
         }
 
         It 'Returns a secure guid' {
             Mock Get-PodeRandomByte { return @(10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10) }
-            New-PodeGuid -Secure -Length 16 | Should -Be '0a0a0a0a-0a0a-0a0a-0a0a-0a0a0a0a0a0a'
+            New-PodeGuid -Secure -Length 16 | Should-Be '0a0a0a0a-0a0a-0a0a-0a0a-0a0a0a0a0a0a'
         }
     }
 
     Describe 'Get-PodeRandomByte' {
         It 'Returns an array of bytes' {
             $b = (Get-PodeRandomByte -Length 16)
-            $b | Should -Not -Be $null
-            $b.Length | Should -Be 16
+            $b | Should-NotBeNull
+            $b.Length | Should-Be 16
         }
     }
 
     Describe 'New-PodeSalt' {
         It 'Returns a salt' {
             Mock Get-PodeRandomByte { return @(10, 10, 10) }
-            New-PodeSalt -Length 3 | Should -Be 'CgoK'
+            New-PodeSalt -Length 3 | Should-Be 'CgoK'
         }
     }
 }

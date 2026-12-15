@@ -43,14 +43,14 @@ InModuleScope -ModuleName 'Pode' {
             $PodeContext.Tokens = Initialize-PodeCancellationToken
             Start-PodeInternalServer | Out-Null
 
-            Should -Invoke Invoke-PodeScriptBlock -Times 1 -Scope It
-            Should -Invoke New-PodeRunspacePool -Times 1 -Scope It
-            Should -Invoke New-PodeRunspaceState -Times 1 -Scope It
-            Should -Invoke Start-PodeTimerRunspace -Times 1 -Scope It
-            Should -Invoke Start-PodeScheduleRunspace -Times 1 -Scope It
-            Should -Invoke Start-PodeSmtpServer -Times 0 -Scope It
-            Should -Invoke Start-PodeTcpServer -Times 0 -Scope It
-            Should -Invoke Start-PodeWebServer -Times 0 -Scope It
+            Should-Invoke Invoke-PodeScriptBlock -Times 1 -Scope It
+            Should-Invoke New-PodeRunspacePool -Times 1 -Scope It
+            Should-Invoke New-PodeRunspaceState -Times 1 -Scope It
+            Should-Invoke Start-PodeTimerRunspace -Times 1 -Scope It
+            Should-Invoke Start-PodeScheduleRunspace -Times 1 -Scope It
+            Should-Invoke Start-PodeSmtpServer -Times 0 -Scope It
+            Should-Invoke Start-PodeTcpServer -Times 0 -Scope It
+            Should-Invoke Start-PodeWebServer -Times 0 -Scope It
         }
 
         It 'Calls smtp server logic' {
@@ -58,14 +58,14 @@ InModuleScope -ModuleName 'Pode' {
             $PodeContext.Tokens = Initialize-PodeCancellationToken
             Start-PodeInternalServer | Out-Null
 
-            Should -Invoke Invoke-PodeScriptBlock -Times 1 -Scope It
-            Should -Invoke New-PodeRunspacePool -Times 1 -Scope It
-            Should -Invoke New-PodeRunspaceState -Times 1 -Scope It
-            Should -Invoke Start-PodeTimerRunspace -Times 1 -Scope It
-            Should -Invoke Start-PodeScheduleRunspace -Times 1 -Scope It
-            Should -Invoke Start-PodeSmtpServer -Times 1 -Scope It
-            Should -Invoke Start-PodeTcpServer -Times 0 -Scope It
-            Should -Invoke Start-PodeWebServer -Times 0 -Scope It
+            Should-Invoke Invoke-PodeScriptBlock -Times 1 -Scope It
+            Should-Invoke New-PodeRunspacePool -Times 1 -Scope It
+            Should-Invoke New-PodeRunspaceState -Times 1 -Scope It
+            Should-Invoke Start-PodeTimerRunspace -Times 1 -Scope It
+            Should-Invoke Start-PodeScheduleRunspace -Times 1 -Scope It
+            Should-Invoke Start-PodeSmtpServer -Times 1 -Scope It
+            Should-Invoke Start-PodeTcpServer -Times 0 -Scope It
+            Should-Invoke Start-PodeWebServer -Times 0 -Scope It
         }
 
         It 'Calls tcp server logic' {
@@ -73,14 +73,14 @@ InModuleScope -ModuleName 'Pode' {
             $PodeContext.Tokens = Initialize-PodeCancellationToken
             Start-PodeInternalServer | Out-Null
 
-            Should -Invoke Invoke-PodeScriptBlock -Times 1 -Scope It
-            Should -Invoke New-PodeRunspacePool -Times 1 -Scope It
-            Should -Invoke New-PodeRunspaceState -Times 1 -Scope It
-            Should -Invoke Start-PodeTimerRunspace -Times 1 -Scope It
-            Should -Invoke Start-PodeScheduleRunspace -Times 1 -Scope It
-            Should -Invoke Start-PodeSmtpServer -Times 0 -Scope It
-            Should -Invoke Start-PodeTcpServer -Times 1 -Scope It
-            Should -Invoke Start-PodeWebServer -Times 0 -Scope It
+            Should-Invoke Invoke-PodeScriptBlock -Times 1 -Scope It
+            Should-Invoke New-PodeRunspacePool -Times 1 -Scope It
+            Should-Invoke New-PodeRunspaceState -Times 1 -Scope It
+            Should-Invoke Start-PodeTimerRunspace -Times 1 -Scope It
+            Should-Invoke Start-PodeScheduleRunspace -Times 1 -Scope It
+            Should-Invoke Start-PodeSmtpServer -Times 0 -Scope It
+            Should-Invoke Start-PodeTcpServer -Times 1 -Scope It
+            Should-Invoke Start-PodeWebServer -Times 0 -Scope It
         }
 
         It 'Calls http web server logic' {
@@ -88,14 +88,14 @@ InModuleScope -ModuleName 'Pode' {
             $PodeContext.Tokens = Initialize-PodeCancellationToken
             Start-PodeInternalServer | Out-Null
 
-            Should -Invoke Invoke-PodeScriptBlock -Times 1 -Scope It
-            Should -Invoke New-PodeRunspacePool -Times 1 -Scope It
-            Should -Invoke New-PodeRunspaceState -Times 1 -Scope It
-            Should -Invoke Start-PodeTimerRunspace -Times 1 -Scope It
-            Should -Invoke Start-PodeScheduleRunspace -Times 1 -Scope It
-            Should -Invoke Start-PodeSmtpServer -Times 0 -Scope It
-            Should -Invoke Start-PodeTcpServer -Times 0 -Scope It
-            Should -Invoke Start-PodeWebServer -Times 1 -Scope It
+            Should-Invoke Invoke-PodeScriptBlock -Times 1 -Scope It
+            Should-Invoke New-PodeRunspacePool -Times 1 -Scope It
+            Should-Invoke New-PodeRunspaceState -Times 1 -Scope It
+            Should-Invoke Start-PodeTimerRunspace -Times 1 -Scope It
+            Should-Invoke Start-PodeScheduleRunspace -Times 1 -Scope It
+            Should-Invoke Start-PodeSmtpServer -Times 0 -Scope It
+            Should-Invoke Start-PodeTcpServer -Times 0 -Scope It
+            Should-Invoke Start-PodeWebServer -Times 1 -Scope It
         }
     }
 
@@ -291,29 +291,29 @@ InModuleScope -ModuleName 'Pode' {
             Restart-PodeServer
             Restart-PodeInternalServer | Out-Null
 
-            $PodeContext.Server.Routes['GET'].Count | Should -Be 0
-            $PodeContext.Server.Logging.Methods.Count | Should -Be 0
-            $PodeContext.Server.Logging.Types.Count | Should -Be 0
-            $PodeContext.Server.Middleware.Count | Should -Be 0
-            $PodeContext.Server.Endware.Count | Should -Be 0
-            $PodeContext.Server.Sessions.Count | Should -Be 0
-            $PodeContext.Server.Authentications.Methods.Count | Should -Be 0
-            $PodeContext.Server.State.Count | Should -Be 0
-            $PodeContext.Server.Configuration.Count | Should -Be 3
-            $PodeContext.Server.Configuration.Data.Count | Should -Be 1
-            $PodeContext.Server.Configuration.Enabled | Should -BeFalse
-            $PodeContext.Server.Configuration.Data.Server.Key | Should -Be 'value'
+            $PodeContext.Server.Routes['GET'].Count | Should-Be 0
+            $PodeContext.Server.Logging.Methods.Count | Should-Be 0
+            $PodeContext.Server.Logging.Types.Count | Should-Be 0
+            $PodeContext.Server.Middleware.Count | Should-Be 0
+            $PodeContext.Server.Endware.Count | Should-Be 0
+            $PodeContext.Server.Sessions.Count | Should-Be 0
+            $PodeContext.Server.Authentications.Methods.Count | Should-Be 0
+            $PodeContext.Server.State.Count | Should-Be 0
+            $PodeContext.Server.Configuration.Count | Should-Be 3
+            $PodeContext.Server.Configuration.Data.Count | Should-Be 1
+            $PodeContext.Server.Configuration.Enabled | Should-BeFalsy
+            $PodeContext.Server.Configuration.Data.Server.Key | Should-Be 'value'
 
-            $PodeContext.Timers.Items.Count | Should -Be 0
-            $PodeContext.Schedules.Items.Count | Should -Be 0
+            $PodeContext.Timers.Items.Count | Should-Be 0
+            $PodeContext.Schedules.Items.Count | Should-Be 0
 
-            $PodeContext.Server.ViewEngine.Type | Should -Be 'html'
-            $PodeContext.Server.ViewEngine.Extension | Should -Be 'html'
-            $PodeContext.Server.ViewEngine.ScriptBlock | Should -Be $null
-            $PodeContext.Server.ViewEngine.UsingVariables | Should -Be $null
-            $PodeContext.Server.ViewEngine.IsDynamic | Should -Be $false
+            $PodeContext.Server.ViewEngine.Type | Should-Be 'html'
+            $PodeContext.Server.ViewEngine.Extension | Should-Be 'html'
+            $PodeContext.Server.ViewEngine.ScriptBlock | Should-BeNull
+            $PodeContext.Server.ViewEngine.UsingVariables | Should-BeNull
+            $PodeContext.Server.ViewEngine.IsDynamic | Should-Be $false
 
-            $PodeContext.Metrics.Server.RestartCount | Should -Be 1
+            $PodeContext.Metrics.Server.RestartCount | Should-Be 1
         }
     }
 }

@@ -9,17 +9,17 @@ InModuleScope -ModuleName 'Pode' {
                 }
             }
 
-            Test-PodeCookie -Name 'test' | Should -Be $true
+            Test-PodeCookie -Name 'test' | Should-Be $true
         }
 
         It 'Returns false for no value' {
             $WebEvent = @{ 'Cookies' = @{ } }
-            Test-PodeCookie -Name 'test' | Should -Be $false
+            Test-PodeCookie -Name 'test' | Should-Be $false
         }
 
         It 'Returns false for not existing' {
             $WebEvent = @{ 'Cookies' = @{ } }
-            Test-PodeCookie -Name 'test' | Should -Be $false
+            Test-PodeCookie -Name 'test' | Should-Be $false
         }
     }
 
@@ -30,12 +30,12 @@ InModuleScope -ModuleName 'Pode' {
                 }
             }
 
-            Test-PodeCookieSigned -Name 'test' | Should -Be $false
+            Test-PodeCookieSigned -Name 'test' | Should-Be $false
         }
 
         It 'Returns false for not existing' {
             $WebEvent = @{ 'Cookies' = @{} }
-            Test-PodeCookieSigned -Name 'test' | Should -Be $false
+            Test-PodeCookieSigned -Name 'test' | Should-Be $false
         }
 
         It 'Throws error for no secret being passed' {
@@ -46,8 +46,8 @@ InModuleScope -ModuleName 'Pode' {
                 }
             }
 
-            { Test-PodeCookieSigned -Name 'test' } | Should -Throw -ErrorId 'ParameterArgumentValidationError,Test-PodeCookieSigned'
-            Should -Invoke Invoke-PodeValueUnsign -Times 0 -Scope It
+            { Test-PodeCookieSigned -Name 'test' } | Should-Throw -FullyQualifiedErrorId 'ParameterArgumentValidationError,Test-PodeCookieSigned'
+            Should-Invoke Invoke-PodeValueUnsign -Times 0 -Scope It
         }
 
         It 'Returns false for invalid signed cookie' {
@@ -58,8 +58,8 @@ InModuleScope -ModuleName 'Pode' {
                 }
             }
 
-            Test-PodeCookieSigned -Name 'test' -Secret 'key' | Should -Be $false
-            Should -Invoke Invoke-PodeValueUnsign -Times 1 -Scope It
+            Test-PodeCookieSigned -Name 'test' -Secret 'key' | Should-Be $false
+            Should-Invoke Invoke-PodeValueUnsign -Times 1 -Scope It
         }
 
         It 'Returns true for valid signed cookie' {
@@ -70,8 +70,8 @@ InModuleScope -ModuleName 'Pode' {
                 }
             }
 
-            Test-PodeCookieSigned -Name 'test' -Secret 'key' | Should -Be $true
-            Should -Invoke Invoke-PodeValueUnsign -Times 1 -Scope It
+            Test-PodeCookieSigned -Name 'test' -Secret 'key' | Should-Be $true
+            Should-Invoke Invoke-PodeValueUnsign -Times 1 -Scope It
         }
 
         It 'Returns true for valid signed cookie, using global secret' {
@@ -90,8 +90,8 @@ InModuleScope -ModuleName 'Pode' {
                 }
             }
 
-            Test-PodeCookieSigned -Name 'test' -Secret (Get-PodeCookieSecret -Global) | Should -Be $true
-            Should -Invoke Invoke-PodeValueUnsign -Times 1 -Scope It
+            Test-PodeCookieSigned -Name 'test' -Secret (Get-PodeCookieSecret -Global) | Should-Be $true
+            Should-Invoke Invoke-PodeValueUnsign -Times 1 -Scope It
         }
     }
 
@@ -102,7 +102,7 @@ InModuleScope -ModuleName 'Pode' {
                 }
             }
 
-            Get-PodeCookie -Name 'test' | Should -Be $null
+            Get-PodeCookie -Name 'test' | Should-BeNull
         }
 
         It 'Returns null for not existing' {
@@ -111,7 +111,7 @@ InModuleScope -ModuleName 'Pode' {
                 }
             }
 
-            Get-PodeCookie -Name 'test' | Should -Be $null
+            Get-PodeCookie -Name 'test' | Should-BeNull
         }
 
         It 'Returns a cookie, with no secret' {
@@ -121,8 +121,8 @@ InModuleScope -ModuleName 'Pode' {
             }
 
             $c = Get-PodeCookie -Name 'test'
-            $c | Should -Not -Be $null
-            $c.Value | Should -Be 'example'
+            $c | Should-NotBeNull
+            $c.Value | Should-Be 'example'
         }
 
         It 'Returns a cookie, with secret but not valid signed' {
@@ -134,10 +134,10 @@ InModuleScope -ModuleName 'Pode' {
             }
 
             $c = Get-PodeCookie -Name 'test' -Secret 'key'
-            $c | Should -Not -Be $null
-            $c.Value | Should -Be 'example'
+            $c | Should-NotBeNull
+            $c.Value | Should-Be 'example'
 
-            Should -Invoke Invoke-PodeValueUnsign -Times 1 -Scope It
+            Should-Invoke Invoke-PodeValueUnsign -Times 1 -Scope It
         }
 
         It 'Returns a cookie, with secret but valid signed' {
@@ -149,10 +149,10 @@ InModuleScope -ModuleName 'Pode' {
             }
 
             $c = Get-PodeCookie -Name 'test' -Secret 'key'
-            $c | Should -Not -Be $null
-            $c.Value | Should -Be 'some-id'
+            $c | Should-NotBeNull
+            $c.Value | Should-Be 'some-id'
 
-            Should -Invoke Invoke-PodeValueUnsign -Times 1 -Scope It
+            Should-Invoke Invoke-PodeValueUnsign -Times 1 -Scope It
         }
 
         It 'Returns a cookie, with secret but valid signed, using global secret' {
@@ -172,10 +172,10 @@ InModuleScope -ModuleName 'Pode' {
             }
 
             $c = Get-PodeCookie -Name 'test' -Secret (Get-PodeCookieSecret -Global)
-            $c | Should -Not -Be $null
-            $c.Value | Should -Be 'some-id'
+            $c | Should-NotBeNull
+            $c.Value | Should-Be 'some-id'
 
-            Should -Invoke Invoke-PodeValueUnsign -Times 1 -Scope It
+            Should-Invoke Invoke-PodeValueUnsign -Times 1 -Scope It
         }
     }
 
@@ -192,21 +192,21 @@ InModuleScope -ModuleName 'Pode' {
             }
 
             $c = Set-PodeCookie -Name 'test' -Value 'example'
-            $c | Should -Not -Be $null
-            $c.Name | Should -Be 'test'
-            $c.Value | Should -Be 'example'
-            $c.Secure | Should -Be $false
-            $c.Discard | Should -Be $false
-            $c.HttpOnly | Should -Be $false
-            $c.Expires | Should -Be ([datetime]::MinValue)
+            $c | Should-NotBeNull
+            $c.Name | Should-Be 'test'
+            $c.Value | Should-Be 'example'
+            $c.Secure | Should-Be $false
+            $c.Discard | Should-Be $false
+            $c.HttpOnly | Should-Be $false
+            $c.Expires | Should-Be ([datetime]::MinValue)
 
             $c = $WebEvent.PendingCookies['test']
-            $c | Should -Not -Be $null
-            $c.Name | Should -Be 'test'
-            $c.Value | Should -Be 'example'
+            $c | Should-NotBeNull
+            $c.Name | Should-Be 'test'
+            $c.Value | Should-Be 'example'
 
             $h = $WebEvent.Response.Headers['Set-Cookie']
-            $h | Should -Not -Be $null
+            $h | Should-NotBeNull
         }
 
         It 'Adds signed cookie to response' {
@@ -223,19 +223,19 @@ InModuleScope -ModuleName 'Pode' {
             }
 
             $c = Set-PodeCookie -Name 'test' -Value 'example' -Secret 'key'
-            $c | Should -Not -Be $null
-            $c.Name | Should -Be 'test'
-            $c.Value | Should -Be 'some-id'
+            $c | Should-NotBeNull
+            $c.Name | Should-Be 'test'
+            $c.Value | Should-Be 'some-id'
 
             $c = $WebEvent.PendingCookies['test']
-            $c | Should -Not -Be $null
-            $c.Name | Should -Be 'test'
-            $c.Value | Should -Be 'some-id'
+            $c | Should-NotBeNull
+            $c.Name | Should-Be 'test'
+            $c.Value | Should-Be 'some-id'
 
             $h = $WebEvent.Response.Headers['Set-Cookie']
-            $h | Should -Not -Be $null
+            $h | Should-NotBeNull
 
-            Should -Invoke Invoke-PodeValueSign -Times 1 -Scope It
+            Should-Invoke Invoke-PodeValueSign -Times 1 -Scope It
         }
 
         It 'Adds signed cookie to response' {
@@ -260,19 +260,19 @@ InModuleScope -ModuleName 'Pode' {
             }
 
             $c = Set-PodeCookie -Name 'test' -Value 'example' -Secret (Get-PodeCookieSecret -Global)
-            $c | Should -Not -Be $null
-            $c.Name | Should -Be 'test'
-            $c.Value | Should -Be 'some-id'
+            $c | Should-NotBeNull
+            $c.Name | Should-Be 'test'
+            $c.Value | Should-Be 'some-id'
 
             $c = $WebEvent.PendingCookies['test']
-            $c | Should -Not -Be $null
-            $c.Name | Should -Be 'test'
-            $c.Value | Should -Be 'some-id'
+            $c | Should-NotBeNull
+            $c.Name | Should-Be 'test'
+            $c.Value | Should-Be 'some-id'
 
             $h = $WebEvent.Response.Headers['Set-Cookie']
-            $h | Should -Not -Be $null
+            $h | Should-NotBeNull
 
-            Should -Invoke Invoke-PodeValueSign -Times 1 -Scope It
+            Should-Invoke Invoke-PodeValueSign -Times 1 -Scope It
         }
 
         It 'Adds cookie to response with options' {
@@ -288,18 +288,18 @@ InModuleScope -ModuleName 'Pode' {
 
             $c = Set-PodeCookie -Name 'test' -Value 'example' -HttpOnly -Secure -Discard
 
-            $c | Should -Not -Be $null
-            $c.Secure | Should -Be $true
-            $c.Discard | Should -Be $true
-            $c.HttpOnly | Should -Be $true
+            $c | Should-NotBeNull
+            $c.Secure | Should-Be $true
+            $c.Discard | Should-Be $true
+            $c.HttpOnly | Should-Be $true
 
             $c = $WebEvent.PendingCookies['test']
-            $c.Secure | Should -Be $true
-            $c.Discard | Should -Be $true
-            $c.HttpOnly | Should -Be $true
+            $c.Secure | Should-Be $true
+            $c.Discard | Should-Be $true
+            $c.HttpOnly | Should-Be $true
 
             $h = $WebEvent.Response.Headers['Set-Cookie']
-            $h | Should -Not -Be $null
+            $h | Should-NotBeNull
         }
 
         It 'Adds cookie to response with TTL' {
@@ -314,18 +314,18 @@ InModuleScope -ModuleName 'Pode' {
             }
 
             $c = Set-PodeCookie -Name 'test' -Value 'example' -Duration 3600
-            $c | Should -Not -Be $null
-            $c.Name | Should -Be 'test'
-            $c.Value | Should -Be 'example'
-            ($c.Expires -gt [datetime]::UtcNow.AddSeconds(3000)) | Should -Be $true
+            $c | Should-NotBeNull
+            $c.Name | Should-Be 'test'
+            $c.Value | Should-Be 'example'
+            ($c.Expires -gt [datetime]::UtcNow.AddSeconds(3000)) | Should-Be $true
 
             $c = $WebEvent.PendingCookies['test']
-            $c | Should -Not -Be $null
-            $c.Name | Should -Be 'test'
-            $c.Value | Should -Be 'example'
+            $c | Should-NotBeNull
+            $c.Name | Should-Be 'test'
+            $c.Value | Should-Be 'example'
 
             $h = $WebEvent.Response.Headers['Set-Cookie']
-            $h | Should -Not -Be $null
+            $h | Should-NotBeNull
         }
 
         It 'Adds cookie to response with Expiry' {
@@ -340,18 +340,18 @@ InModuleScope -ModuleName 'Pode' {
             }
 
             $c = Set-PodeCookie -Name 'test' -Value 'example' -ExpiryDate ([datetime]::UtcNow.AddDays(2))
-            $c | Should -Not -Be $null
-            $c.Name | Should -Be 'test'
-            $c.Value | Should -Be 'example'
-            ($c.Expires -gt [datetime]::UtcNow.AddDays(1)) | Should -Be $true
+            $c | Should-NotBeNull
+            $c.Name | Should-Be 'test'
+            $c.Value | Should-Be 'example'
+            ($c.Expires -gt [datetime]::UtcNow.AddDays(1)) | Should-Be $true
 
             $c = $WebEvent.PendingCookies['test']
-            $c | Should -Not -Be $null
-            $c.Name | Should -Be 'test'
-            $c.Value | Should -Be 'example'
+            $c | Should-NotBeNull
+            $c.Name | Should-Be 'test'
+            $c.Value | Should-Be 'example'
 
             $h = $WebEvent.Response.Headers['Set-Cookie']
-            $h | Should -Not -Be $null
+            $h | Should-NotBeNull
         }
     }
 
@@ -368,7 +368,7 @@ InModuleScope -ModuleName 'Pode' {
             }
 
             Update-PodeCookieExpiry -Name 'test' -Duration 3600
-            ($WebEvent.PendingCookies['test'].Expires -gt [datetime]::UtcNow.AddSeconds(3000)) | Should -Be $true
+            ($WebEvent.PendingCookies['test'].Expires -gt [datetime]::UtcNow.AddSeconds(3000)) | Should-Be $true
         }
 
         It 'Updates the expiry based on TTL, using cookie from request' {
@@ -383,7 +383,7 @@ InModuleScope -ModuleName 'Pode' {
             }
 
             Update-PodeCookieExpiry -Name 'test' -Duration 3600
-            ($WebEvent.PendingCookies['test'].Expires -gt [datetime]::UtcNow.AddSeconds(3000)) | Should -Be $true
+            ($WebEvent.PendingCookies['test'].Expires -gt [datetime]::UtcNow.AddSeconds(3000)) | Should-Be $true
         }
 
         It 'Updates the expiry based on Expiry' {
@@ -398,7 +398,7 @@ InModuleScope -ModuleName 'Pode' {
             }
 
             Update-PodeCookieExpiry -Name 'test' -Expiry ([datetime]::UtcNow.AddDays(2))
-            ($WebEvent.PendingCookies['test'].Expires -gt [datetime]::UtcNow.AddDays(1)) | Should -Be $true
+            ($WebEvent.PendingCookies['test'].Expires -gt [datetime]::UtcNow.AddDays(1)) | Should-Be $true
         }
 
         It 'Expiry remains unchanged on 0 TTL' {
@@ -415,7 +415,7 @@ InModuleScope -ModuleName 'Pode' {
             }
 
             Update-PodeCookieExpiry -Name 'test'
-            $WebEvent.PendingCookies['test'].Expires | Should -Be $ttl
+            $WebEvent.PendingCookies['test'].Expires | Should-Be $ttl
         }
 
         It 'Expiry remains unchanged on negative TTL' {
@@ -432,7 +432,7 @@ InModuleScope -ModuleName 'Pode' {
             }
 
             Update-PodeCookieExpiry -Name 'test' -Duration -1
-            $WebEvent.PendingCookies['test'].Expires | Should -Be $ttl
+            $WebEvent.PendingCookies['test'].Expires | Should-Be $ttl
         }
     }
 
@@ -450,8 +450,8 @@ InModuleScope -ModuleName 'Pode' {
 
             Remove-PodeCookie -Name 'test'
 
-            $WebEvent.PendingCookies['test'].Discard | Should -Be $true
-            ($WebEvent.PendingCookies['test'].Expires -lt [datetime]::UtcNow) | Should -Be $true
+            $WebEvent.PendingCookies['test'].Discard | Should-Be $true
+            ($WebEvent.PendingCookies['test'].Expires -lt [datetime]::UtcNow) | Should-Be $true
         }
 
         It 'Flags the cookie for removal, using a cookie from the request' {
@@ -467,33 +467,33 @@ InModuleScope -ModuleName 'Pode' {
 
             Remove-PodeCookie -Name 'test'
 
-            $WebEvent.PendingCookies['test'].Discard | Should -Be $true
-            ($WebEvent.PendingCookies['test'].Expires -lt [datetime]::UtcNow) | Should -Be $true
+            $WebEvent.PendingCookies['test'].Discard | Should-Be $true
+            ($WebEvent.PendingCookies['test'].Expires -lt [datetime]::UtcNow) | Should-Be $true
         }
     }
 
     Describe 'Invoke-PodeValueSign' {
         Context 'Invalid parameters supplied' {
             It 'Throws null value error' {
-                { Invoke-PodeValueSign -Value $null -Secret 'key' } | Should -Throw -ErrorId 'ParameterArgumentValidationError,Invoke-PodeValueSign'
+                { Invoke-PodeValueSign -Value $null -Secret 'key' } | Should-Throw -FullyQualifiedErrorId 'ParameterArgumentValidationError,Invoke-PodeValueSign'
             }
 
             It 'Throws empty value error' {
-                { Invoke-PodeValueSign -Value '' -Secret 'key' } | Should -Throw -ErrorId 'ParameterArgumentValidationError,Invoke-PodeValueSign'
+                { Invoke-PodeValueSign -Value '' -Secret 'key' } | Should-Throw -FullyQualifiedErrorId 'ParameterArgumentValidationError,Invoke-PodeValueSign'
             }
 
             It 'Throws null secret error' {
-                { Invoke-PodeValueSign -Value 'value' -Secret $null } | Should -Throw -ErrorId 'ParameterArgumentValidationError,Invoke-PodeValueSign'
+                { Invoke-PodeValueSign -Value 'value' -Secret $null } | Should-Throw -FullyQualifiedErrorId 'ParameterArgumentValidationError,Invoke-PodeValueSign'
             }
 
             It 'Throws empty secret error' {
-                { Invoke-PodeValueSign -Value 'value' -Secret '' } | Should -Throw -ErrorId 'ParameterArgumentValidationError,Invoke-PodeValueSign'
+                { Invoke-PodeValueSign -Value 'value' -Secret '' } | Should-Throw -FullyQualifiedErrorId 'ParameterArgumentValidationError,Invoke-PodeValueSign'
             }
         }
 
         Context 'Valid parameters' {
             It 'Returns signed encrypted data' {
-                Invoke-PodeValueSign -Value 'value' -Secret 'key' | Should -Be 's:value.kPv88V50o2uJ29sqch2a7P/f3dxcg+J/dZJZT3GTJIE='
+                Invoke-PodeValueSign -Value 'value' -Secret 'key' | Should-Be 's:value.kPv88V50o2uJ29sqch2a7P/f3dxcg+J/dZJZT3GTJIE='
             }
         }
     }
@@ -501,37 +501,37 @@ InModuleScope -ModuleName 'Pode' {
     Describe 'Invoke-PodeValueUnsign' {
         Context 'Invalid parameters supplied' {
             It 'Throws null value error' {
-                { Invoke-PodeValueUnsign -Value $null -Secret 'key' } | Should -Throw -ErrorId 'ParameterArgumentValidationError,Invoke-PodeValueUnsign'
+                { Invoke-PodeValueUnsign -Value $null -Secret 'key' } | Should-Throw -FullyQualifiedErrorId 'ParameterArgumentValidationError,Invoke-PodeValueUnsign'
             }
 
             It 'Throws empty value error' {
-                { Invoke-PodeValueUnsign -Value '' -Secret 'key' } | Should -Throw -ErrorId 'ParameterArgumentValidationError,Invoke-PodeValueUnsign'
+                { Invoke-PodeValueUnsign -Value '' -Secret 'key' } | Should-Throw -FullyQualifiedErrorId 'ParameterArgumentValidationError,Invoke-PodeValueUnsign'
             }
 
             It 'Throws null secret error' {
-                { Invoke-PodeValueUnsign -Value 'value' -Secret $null } | Should -Throw -ErrorId 'ParameterArgumentValidationError,Invoke-PodeValueUnsign'
+                { Invoke-PodeValueUnsign -Value 'value' -Secret $null } | Should-Throw -FullyQualifiedErrorId 'ParameterArgumentValidationError,Invoke-PodeValueUnsign'
             }
 
             It 'Throws empty secret error' {
-                { Invoke-PodeValueUnsign -Value 'value' -Secret '' } | Should -Throw -ErrorId 'ParameterArgumentValidationError,Invoke-PodeValueUnsign'
+                { Invoke-PodeValueUnsign -Value 'value' -Secret '' } | Should-Throw -FullyQualifiedErrorId 'ParameterArgumentValidationError,Invoke-PodeValueUnsign'
             }
         }
 
         Context 'Valid parameters' {
             It 'Returns signed encrypted data' {
-                Invoke-PodeValueUnsign -Value 's:value.kPv88V50o2uJ29sqch2a7P/f3dxcg+J/dZJZT3GTJIE=' -Secret 'key' | Should -Be 'value'
+                Invoke-PodeValueUnsign -Value 's:value.kPv88V50o2uJ29sqch2a7P/f3dxcg+J/dZJZT3GTJIE=' -Secret 'key' | Should-Be 'value'
             }
 
             It 'Returns null for unsign data with no tag' {
-                Invoke-PodeValueUnsign -Value 'value' -Secret 'key' | Should -Be $null
+                Invoke-PodeValueUnsign -Value 'value' -Secret 'key' | Should-BeNull
             }
 
             It 'Returns null for unsign data with no period' {
-                Invoke-PodeValueUnsign -Value 's:value' -Secret 'key' | Should -Be $null
+                Invoke-PodeValueUnsign -Value 's:value' -Secret 'key' | Should-BeNull
             }
 
             It 'Returns null for invalid signing' {
-                Invoke-PodeValueUnsign -Value 's:value.random' -Secret 'key' | Should -Be $null
+                Invoke-PodeValueUnsign -Value 's:value.random' -Secret 'key' | Should-BeNull
             }
         }
     }
@@ -539,7 +539,7 @@ InModuleScope -ModuleName 'Pode' {
     Describe 'ConvertTo-PodeCookie' {
         It 'Returns empty for no cookie' {
             $r = ConvertTo-PodeCookie -Cookie $null
-            $r.Count | Should -Be 0
+            $r.Count | Should-Be 0
         }
 
         It 'Returns a mapped cookie' {
@@ -548,61 +548,61 @@ InModuleScope -ModuleName 'Pode' {
 
             $r = ConvertTo-PodeCookie -Cookie $c
 
-            $r.Count | Should -Be 10
-            $r.Name | Should -Be 'date'
-            $r.Value | Should -Be $now
-            $r.Signed | Should -Be $false
-            $r.HttpOnly | Should -Be $false
-            $r.Discard | Should -Be $false
-            $r.Secure | Should -Be $false
+            $r.Count | Should-Be 10
+            $r.Name | Should-Be 'date'
+            $r.Value | Should-Be $now
+            $r.Signed | Should-Be $false
+            $r.HttpOnly | Should-Be $false
+            $r.Discard | Should-Be $false
+            $r.Secure | Should-Be $false
         }
     }
 
     Describe 'ConvertTo-PodeCookieString' {
         It 'Returns name, value' {
             $c = [System.Net.Cookie]::new('name', 'value')
-            ConvertTo-PodeCookieString -Cookie $c | Should -Be 'name=value'
+            ConvertTo-PodeCookieString -Cookie $c | Should-Be 'name=value'
         }
 
         It 'Returns name, value, discard' {
             $c = [System.Net.Cookie]::new('name', 'value')
             $c.Discard = $true
-            ConvertTo-PodeCookieString -Cookie $c | Should -Be 'name=value; Discard'
+            ConvertTo-PodeCookieString -Cookie $c | Should-Be 'name=value; Discard'
         }
 
         It 'Returns name, value, httponly' {
             $c = [System.Net.Cookie]::new('name', 'value')
             $c.HttpOnly = $true
-            ConvertTo-PodeCookieString -Cookie $c | Should -Be 'name=value; HttpOnly'
+            ConvertTo-PodeCookieString -Cookie $c | Should-Be 'name=value; HttpOnly'
         }
 
         It 'Returns name, value, secure' {
             $c = [System.Net.Cookie]::new('name', 'value')
             $c.Secure = $true
-            ConvertTo-PodeCookieString -Cookie $c | Should -Be 'name=value; Secure'
+            ConvertTo-PodeCookieString -Cookie $c | Should-Be 'name=value; Secure'
         }
 
         It 'Returns name, value, domain' {
             $c = [System.Net.Cookie]::new('name', 'value')
             $c.Domain = 'random.domain.name'
-            ConvertTo-PodeCookieString -Cookie $c | Should -Be 'name=value; Domain=random.domain.name'
+            ConvertTo-PodeCookieString -Cookie $c | Should-Be 'name=value; Domain=random.domain.name'
         }
 
         It 'Returns name, value, path' {
             $c = [System.Net.Cookie]::new('name', 'value')
             $c.Path = '/api'
-            ConvertTo-PodeCookieString -Cookie $c | Should -Be 'name=value; Path=/api'
+            ConvertTo-PodeCookieString -Cookie $c | Should-Be 'name=value; Path=/api'
         }
 
         It 'Returns name, value, max-age' {
             $c = [System.Net.Cookie]::new('name', 'value')
             $c.Expires = [datetime]::Now.AddDays(1)
-            ConvertTo-PodeCookieString -Cookie $c | Should -Match 'name=value; Max-Age=\d+'
+            ConvertTo-PodeCookieString -Cookie $c | Should-MatchString 'name=value; Max-Age=\d+'
         }
 
         It 'Returns null for no name or value' {
             $c = @{ 'Name' = ''; 'Value' = '' }
-            ConvertTo-PodeCookieString -Cookie $c | Should -Be $null
+            ConvertTo-PodeCookieString -Cookie $c | Should-BeNull
         }
     }
 }

@@ -9,7 +9,7 @@ InModuleScope -ModuleName 'Pode' {
     Describe 'Set-PodeState' {
         It 'Throws error when not initialised' {
             $PodeContext.Server = @{ 'State' = $null }
-            { Set-PodeState -Name 'test' } | Should -Throw -ExpectedMessage $PodeLocale.podeNotInitializedExceptionMessage # Pode has not been initialized.
+            { Set-PodeState -Name 'test' } | Should-Throw -ExceptionMessage $PodeLocale.podeNotInitializedExceptionMessage # Pode has not been initialized.
         }
 
         It 'Sets and returns an object' {
@@ -19,9 +19,9 @@ InModuleScope -ModuleName 'Pode' {
 
             $result = Set-PodeState -Name 'test' -Value 7
 
-            $result | Should -Be 7
-            $PodeContext.Server.State['test'].Value | Should -Be 7
-            $PodeContext.Server.State['test'].Scope | Should -Be @()
+            $result | Should-Be 7
+            $PodeContext.Server.State['test'].Value | Should-Be 7
+            $PodeContext.Server.State['test'].Scope | Should-BeCollection @()
         }
 
         It 'Sets by pipe and returns an object array' {
@@ -31,16 +31,16 @@ InModuleScope -ModuleName 'Pode' {
 
             $result = @(7, 3, 4) | Set-PodeState -Name 'test'
 
-            $result | Should -Be @(7, 3, 4)
-            $PodeContext.Server.State['test'].Value | Should -Be @(7, 3, 4)
-            $PodeContext.Server.State['test'].Scope | Should -Be @()
+            $result | Should-BeCollection @(7, 3, 4)
+            $PodeContext.Server.State['test'].Value | Should-BeCollection @(7, 3, 4)
+            $PodeContext.Server.State['test'].Scope | Should-BeCollection @()
         }
     }
 
     Describe 'Get-PodeState' {
         It 'Throws error when not initialised' {
             $PodeContext.Server = @{ 'State' = $null }
-            { Get-PodeState -Name 'test' } | Should -Throw -ExpectedMessage $PodeLocale.podeNotInitializedExceptionMessage # Pode has not been initialized.
+            { Get-PodeState -Name 'test' } | Should-Throw -ExceptionMessage $PodeLocale.podeNotInitializedExceptionMessage # Pode has not been initialized.
         }
 
         It 'Gets an object from the state' {
@@ -49,14 +49,14 @@ InModuleScope -ModuleName 'Pode' {
             }
 
             Set-PodeState -Name 'test' -Value 8
-            Get-PodeState -Name 'test' | Should -Be 8
+            Get-PodeState -Name 'test' | Should-Be 8
         }
     }
 
     Describe 'Remove-PodeState' {
         It 'Throws error when not initialised' {
             $PodeContext.Server = @{ 'State' = $null }
-            { Remove-PodeState -Name 'test' } | Should -Throw -ExpectedMessage $PodeLocale.podeNotInitializedExceptionMessage # Pode has not been initialized.
+            { Remove-PodeState -Name 'test' } | Should-Throw -ExceptionMessage $PodeLocale.podeNotInitializedExceptionMessage # Pode has not been initialized.
         }
 
         It 'Removes an object from the state' {
@@ -65,15 +65,15 @@ InModuleScope -ModuleName 'Pode' {
             }
 
             Set-PodeState -Name 'test' -Value 8
-            Remove-PodeState -Name 'test' | Should -Be 8
-            $PodeContext.Server.State['test'] | Should -Be $null
+            Remove-PodeState -Name 'test' | Should-Be 8
+            $PodeContext.Server.State['test'] | Should-BeNull
         }
     }
 
     Describe 'Save-PodeState' {
         It 'Throws error when not initialised' {
             $PodeContext.Server = @{ 'State' = $null }
-            { Save-PodeState -Path 'some/path' } | Should -Throw -ExpectedMessage $PodeLocale.podeNotInitializedExceptionMessage # Pode has not been initialized.
+            { Save-PodeState -Path 'some/path' } | Should-Throw -ExceptionMessage $PodeLocale.podeNotInitializedExceptionMessage # Pode has not been initialized.
         }
 
         It 'Saves the state to file' {
@@ -87,7 +87,7 @@ InModuleScope -ModuleName 'Pode' {
             Set-PodeState -Name 'test' -Value 8
             Save-PodeState -Path './state.json'
 
-            Should -Invoke Out-File -Times 1 -Scope It
+            Should-Invoke Out-File -Times 1 -Scope It
         }
 
         It 'Saves the state to file with Include' {
@@ -101,7 +101,7 @@ InModuleScope -ModuleName 'Pode' {
             Set-PodeState -Name 'test' -Value 8
             Save-PodeState -Path './state.json' -Include 'test'
 
-            Should -Invoke Out-File -Times 1 -Scope It
+            Should-Invoke Out-File -Times 1 -Scope It
         }
 
         It 'Saves the state to file with Exclude' {
@@ -115,14 +115,14 @@ InModuleScope -ModuleName 'Pode' {
             Set-PodeState -Name 'test' -Value 8
             Save-PodeState -Path './state.json' -Exclude 'test'
 
-            Should -Invoke Out-File -Times 1 -Scope It
+            Should-Invoke Out-File -Times 1 -Scope It
         }
     }
 
     Describe 'Restore-PodeState' {
         It 'Throws error when not initialised' {
             $PodeContext.Server = @{ 'State' = $null }
-            { Restore-PodeState -Path 'some/path' } | Should -Throw -ExpectedMessage $PodeLocale.podeNotInitializedExceptionMessage # Pode has not been initialized.
+            { Restore-PodeState -Path 'some/path' } | Should-Throw -ExceptionMessage $PodeLocale.podeNotInitializedExceptionMessage # Pode has not been initialized.
         }
 
         It 'Restores the state from file' {
@@ -135,14 +135,14 @@ InModuleScope -ModuleName 'Pode' {
             }
 
             Restore-PodeState -Path './state.json'
-            Get-PodeState -Name 'Name' | Should -Be 'Morty'
+            Get-PodeState -Name 'Name' | Should-Be 'Morty'
         }
     }
 
     Describe 'Test-PodeState' {
         It 'Throws error when not initialised' {
             $PodeContext.Server = @{ 'State' = $null }
-            { Test-PodeState -Name 'test' } | Should -Throw -ExpectedMessage $PodeLocale.podeNotInitializedExceptionMessage # Pode has not been initialized.
+            { Test-PodeState -Name 'test' } | Should-Throw -ExceptionMessage $PodeLocale.podeNotInitializedExceptionMessage # Pode has not been initialized.
         }
 
         It 'Returns true for an object being in the state' {
@@ -151,7 +151,7 @@ InModuleScope -ModuleName 'Pode' {
             }
 
             Set-PodeState -Name 'test' -Value 8
-            Test-PodeState -Name 'test' | Should -Be $true
+            Test-PodeState -Name 'test' | Should-Be $true
         }
 
         It 'Returns false for an object not being in the state' {
@@ -160,7 +160,7 @@ InModuleScope -ModuleName 'Pode' {
             }
 
             Set-PodeState -Name 'test' -Value 8
-            Test-PodeState -Name 'tests' | Should -Be $false
+            Test-PodeState -Name 'tests' | Should-Be $false
         }
     }
 }

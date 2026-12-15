@@ -127,7 +127,7 @@ Describe 'REST API Requests' {
 
     It 'responds back with pong' {
         $result = Invoke-RestMethod -Uri "$($Endpoint)/ping" -Method Get
-        $result.Result | Should -Be 'Pong'
+        $result.Result | Should-Be 'Pong'
     }
 
     It 'combines duplicate request header values' {
@@ -156,10 +156,10 @@ Describe 'REST API Requests' {
         }
 
         $responseParts = $response -split "`r`n`r`n", 2
-        $responseParts[0] | Should -Match '^HTTP/1.1 200'
+        $responseParts[0] | Should-MatchString '^HTTP/1.1 200'
 
         $body = $responseParts[1] | ConvertFrom-Json
-        $body.AcceptEncoding | Should -Be 'gzip, deflate, UTF-8'
+        $body.AcceptEncoding | Should-Be 'gzip, deflate, UTF-8'
     }
 
     Context 'chunked transfer encoding' {
@@ -210,8 +210,8 @@ Describe 'REST API Requests' {
             $response = Send-RawHttpRequest -Parts @("$($headers)13`r`n{`"username`":`"rick`"}`r`n0`r`n`r`n")
 
             $responseParts = $response -split "`r`n`r`n", 2
-            $responseParts[0] | Should -Match '^HTTP/1.1 200'
-            ($responseParts[1] | ConvertFrom-Json).Username | Should -Be 'rick'
+            $responseParts[0] | Should-MatchString '^HTTP/1.1 200'
+            ($responseParts[1] | ConvertFrom-Json).Username | Should-Be 'rick'
         }
 
         It 'parses a chunked payload when the chunks arrive after the headers' {
@@ -223,8 +223,8 @@ Describe 'REST API Requests' {
             )
 
             $responseParts = $response -split "`r`n`r`n", 2
-            $responseParts[0] | Should -Match '^HTTP/1.1 200'
-            ($responseParts[1] | ConvertFrom-Json).Username | Should -Be 'rick'
+            $responseParts[0] | Should-MatchString '^HTTP/1.1 200'
+            ($responseParts[1] | ConvertFrom-Json).Username | Should-Be 'rick'
         }
 
         It 'parses a chunked payload with a lower case header name and other "Tra" headers' {
@@ -246,64 +246,64 @@ Describe 'REST API Requests' {
             )
 
             $responseParts = $response -split "`r`n`r`n", 2
-            $responseParts[0] | Should -Match '^HTTP/1.1 200'
-            ($responseParts[1] | ConvertFrom-Json).Username | Should -Be 'rick'
+            $responseParts[0] | Should-MatchString '^HTTP/1.1 200'
+            ($responseParts[1] | ConvertFrom-Json).Username | Should-Be 'rick'
         }
     }
 
     It 'responds back with 404 for invalid route' {
-        { Invoke-RestMethod -Uri "$($Endpoint)/eek" -Method Get -ErrorAction Stop } | Should -Throw -ExpectedMessage '*404*'
+        { Invoke-RestMethod -Uri "$($Endpoint)/eek" -Method Get -ErrorAction Stop } | Should-Throw -ExceptionMessage '*404*'
     }
 
     It 'responds back with 405 for incorrect method' {
-        { Invoke-RestMethod -Uri "$($Endpoint)/ping" -Method Post -ErrorAction Stop } | Should -Throw -ExpectedMessage '*405*'
+        { Invoke-RestMethod -Uri "$($Endpoint)/ping" -Method Post -ErrorAction Stop } | Should-Throw -ExceptionMessage '*405*'
     }
 
     It 'responds with simple query parameter' {
         $result = Invoke-RestMethod -Uri "$($Endpoint)/data/query?username=rick" -Method Get
-        $result.Username | Should -Be 'rick'
+        $result.Username | Should-Be 'rick'
     }
 
     It 'responds with simple payload parameter - json' {
         $result = Invoke-RestMethod -Uri "$($Endpoint)/data/payload" -Method Post -Body '{"username":"rick"}' -ContentType 'application/json'
-        $result.Username | Should -Be 'rick'
+        $result.Username | Should-Be 'rick'
     }
 
     It 'responds with simple payload parameter - xml' {
         $result = Invoke-RestMethod -Uri "$($Endpoint)/data/payload" -Method Post -Body '<username>rick</username>' -ContentType 'text/xml'
-        $result.Username | Should -Be 'rick'
+        $result.Username | Should-Be 'rick'
     }
 
     It 'responds with simple payload parameter forced to json' {
         $result = Invoke-RestMethod -Uri "$($Endpoint)/data/payload-forced-type" -Method Post -Body '{"username":"rick"}'
-        $result.Username | Should -Be 'rick'
+        $result.Username | Should-Be 'rick'
     }
 
     It 'responds with simple route parameter' {
         $result = Invoke-RestMethod -Uri "$($Endpoint)/data/param/rick" -Method Get
-        $result.Username | Should -Be 'rick'
+        $result.Username | Should-Be 'rick'
     }
 
     It 'responds with simple route parameter long' {
         $result = Invoke-RestMethod -Uri "$($Endpoint)/data/param/rick/messages" -Method Get
-        $result.Messages[0] | Should -Be 'Hello, world!'
-        $result.Messages[1] | Should -Be 'Greetings'
-        $result.Messages[2] | Should -Be 'Wubba Lub'
+        $result.Messages[0] | Should-Be 'Hello, world!'
+        $result.Messages[1] | Should-Be 'Greetings'
+        $result.Messages[2] | Should-Be 'Wubba Lub'
     }
 
     It 'responds ok to remove account' {
         $result = Invoke-RestMethod -Uri "$($Endpoint)/api/rick/remove" -Method Delete
-        $result.Result | Should -Be 'OK'
+        $result.Result | Should-Be 'OK'
     }
 
     It 'responds ok to replace account' {
         $result = Invoke-RestMethod -Uri "$($Endpoint)/api/rick/replace" -Method Put
-        $result.Result | Should -Be 'OK'
+        $result.Result | Should-Be 'OK'
     }
 
     It 'responds ok to update account' {
         $result = Invoke-RestMethod -Uri "$($Endpoint)/api/rick/update" -Method Patch
-        $result.Result | Should -Be 'OK'
+        $result.Result | Should-Be 'OK'
     }
 
     It 'decodes encoded payload parameter - gzip' {
@@ -320,7 +320,7 @@ Describe 'REST API Requests' {
 
         # make the request
         $result = Invoke-RestMethod -Uri "$($Endpoint)/encoding/transfer" -Method Post -Body $ms.ToArray() -Headers @{ 'Transfer-Encoding' = 'gzip' } -ContentType 'application/json'
-        $result.Username | Should -Be 'rick'
+        $result.Username | Should-Be 'rick'
     }
 
     It 'decodes encoded payload parameter - deflate' {
@@ -337,7 +337,7 @@ Describe 'REST API Requests' {
 
         # make the request
         $result = Invoke-RestMethod -Uri "$($Endpoint)/encoding/transfer" -Method Post -Body $ms.ToArray() -Headers @{ 'Transfer-Encoding' = 'deflate' } -ContentType 'application/json'
-        $result.Username | Should -Be 'rick'
+        $result.Username | Should-Be 'rick'
     }
 
     It 'decodes encoded payload parameter forced to gzip' {
@@ -354,38 +354,38 @@ Describe 'REST API Requests' {
 
         # make the request
         $result = Invoke-RestMethod -Uri "$($Endpoint)/encoding/transfer-forced-type" -Method Post -Body $ms.ToArray() -ContentType 'application/json'
-        $result.Username | Should -Be 'rick'
+        $result.Username | Should-Be 'rick'
     }
 
     It 'works with any method' {
         $result = Invoke-RestMethod -Uri "$($Endpoint)/all" -Method Get
-        $result.Result | Should -Be 'OK'
+        $result.Result | Should-Be 'OK'
 
         $result = Invoke-RestMethod -Uri "$($Endpoint)/all" -Method Put
-        $result.Result | Should -Be 'OK'
+        $result.Result | Should-Be 'OK'
 
         $result = Invoke-RestMethod -Uri "$($Endpoint)/all" -Method Patch
-        $result.Result | Should -Be 'OK'
+        $result.Result | Should-Be 'OK'
     }
 
     It 'route with a wild card' {
         $result = Invoke-RestMethod -Uri "$($Endpoint)/api/stuff/hello" -Method Get
-        $result.Result | Should -Be 'OK'
+        $result.Result | Should-Be 'OK'
 
         $result = Invoke-RestMethod -Uri "$($Endpoint)/api/random/hello" -Method Get
-        $result.Result | Should -Be 'OK'
+        $result.Result | Should-Be 'OK'
 
         $result = Invoke-RestMethod -Uri "$($Endpoint)/api/123/hello" -Method Get
-        $result.Result | Should -Be 'OK'
+        $result.Result | Should-Be 'OK'
     }
 
     It 'route importing outer function' {
         $result = Invoke-RestMethod -Uri "$($Endpoint)/imported/func/outer" -Method Get
-        $result.Message | Should -Be 'Outer Hello'
+        $result.Message | Should-Be 'Outer Hello'
     }
 
     It 'route importing outer function' {
         $result = Invoke-RestMethod -Uri "$($Endpoint)/imported/func/inner" -Method Get
-        $result.Message | Should -Be 'Inner Hello'
+        $result.Message | Should-Be 'Inner Hello'
     }
 }

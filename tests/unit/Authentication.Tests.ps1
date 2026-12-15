@@ -23,74 +23,74 @@ InModuleScope -ModuleName 'Pode' {
         }
 
         It 'Redirects to a failure URL' {
-            Set-PodeAuthStatus -StatusCode 500 -Name ExampleAuth | Should -Be $false
-            Should -Invoke Move-PodeResponseUrl -Times 1 -Scope It
-            Should -Invoke Set-PodeResponseStatus -Times 0 -Scope It
+            Set-PodeAuthStatus -StatusCode 500 -Name ExampleAuth | Should-Be $false
+            Should-Invoke Move-PodeResponseUrl -Times 1 -Scope It
+            Should-Invoke Set-PodeResponseStatus -Times 0 -Scope It
         }
 
         It 'Sets status to failure' {
-            Set-PodeAuthStatus -StatusCode 500 -Name ExampleAuth | Should -Be $false
-            Should -Invoke Move-PodeResponseUrl -Times 1 -Scope It
-            Should -Invoke Set-PodeResponseStatus -Times 0 -Scope It
+            Set-PodeAuthStatus -StatusCode 500 -Name ExampleAuth | Should-Be $false
+            Should-Invoke Move-PodeResponseUrl -Times 1 -Scope It
+            Should-Invoke Set-PodeResponseStatus -Times 0 -Scope It
         }
 
         It 'Redirects to a success URL' {
-            Set-PodeAuthStatus -Name ExampleAuth -LoginRoute | Should -Be $false
-            Should -Invoke Move-PodeResponseUrl -Times 1 -Scope It
-            Should -Invoke Set-PodeResponseStatus -Times 0 -Scope It
+            Set-PodeAuthStatus -Name ExampleAuth -LoginRoute | Should-Be $false
+            Should-Invoke Move-PodeResponseUrl -Times 1 -Scope It
+            Should-Invoke Set-PodeResponseStatus -Times 0 -Scope It
         }
 
         It 'Returns true for next middleware' {
-            Set-PodeAuthStatus -Name ExampleAuth -NoSuccessRedirect | Should -Be $true
-            Should -Invoke Move-PodeResponseUrl -Times 0 -Scope It
-            Should -Invoke Set-PodeResponseStatus -Times 0 -Scope It
+            Set-PodeAuthStatus -Name ExampleAuth -NoSuccessRedirect | Should-Be $true
+            Should-Invoke Move-PodeResponseUrl -Times 0 -Scope It
+            Should-Invoke Set-PodeResponseStatus -Times 0 -Scope It
         }
     }
 
     Describe 'Get-PodeAuthBasicType' {
         It 'Returns form auth type' {
             $result = Get-PodeAuthBasicType
-            $result | Should -Not -Be $null
-            $result.GetType().Name | Should -Be 'ScriptBlock'
+            $result | Should-NotBeNull
+            $result.GetType().Name | Should-Be 'ScriptBlock'
         }
     }
 
     Describe 'Get-PodeAuthFormType' {
         It 'Returns basic auth type' {
             $result = Get-PodeAuthFormType
-            $result | Should -Not -Be $null
-            $result.GetType().Name | Should -Be 'ScriptBlock'
+            $result | Should-NotBeNull
+            $result.GetType().Name | Should-Be 'ScriptBlock'
         }
     }
 
     Describe 'Get-PodeAuthInbuiltMethod' {
         It 'Returns Windows AD auth' {
             $result = Get-PodeAuthWindowsADMethod
-            $result | Should -Not -Be $null
-            $result.GetType().Name | Should -Be 'ScriptBlock'
+            $result | Should-NotBeNull
+            $result.GetType().Name | Should-Be 'ScriptBlock'
         }
     }
 
     Describe 'Get-PodeAuthADQuery' {
         It 'Matches user and machine accounts by sAMAccountName' {
             Get-PodeAuthADQuery -Username 'jsnow' |
-                Should -Be '(&(|(sAMAccountType=805306368)(sAMAccountType=805306369))(sAMAccountName=jsnow))'
+                Should-Be '(&(|(sAMAccountType=805306368)(sAMAccountType=805306369))(sAMAccountName=jsnow))'
         }
 
         It 'Keeps the trailing $ of computer and managed service accounts' {
-            Get-PodeAuthADQuery -Username 'WEB01$' | Should -BeLike '*(sAMAccountName=WEB01$))'
+            Get-PodeAuthADQuery -Username 'WEB01$' | Should-BeLikeString '*(sAMAccountName=WEB01$))'
         }
 
         It 'Escapes LDAP filter special characters' {
-            Get-PodeAuthADQuery -Username 'a*b(c)d\e' | Should -BeLike '*(sAMAccountName=a\2ab\28c\29d\5ce))'
+            Get-PodeAuthADQuery -Username 'a*b(c)d\e' | Should-BeLikeString '*(sAMAccountName=a\2ab\28c\29d\5ce))'
         }
     }
 
     Describe 'Get-PodeAuthMiddlewareScript' {
         It 'Returns auth middleware' {
             $result = Get-PodeAuthMiddlewareScript
-            $result | Should -Not -Be $null
-            $result.GetType().Name | Should -Be 'ScriptBlock'
+            $result | Should-NotBeNull
+            $result.GetType().Name | Should-Be 'ScriptBlock'
         }
     }
 
@@ -109,11 +109,11 @@ InModuleScope -ModuleName 'Pode' {
 
             Remove-PodeAuthSession
 
-            $WebEvent.Auth.Count | Should -Be 0
-            $WebEvent.Auth.User | Should -Be $null
-            $WebEvent.Session.Data.Auth | Should -Be $null
+            $WebEvent.Auth.Count | Should-Be 0
+            $WebEvent.Auth.User | Should-BeNull
+            $WebEvent.Session.Data.Auth | Should-BeNull
 
-            Should -Invoke Revoke-PodeSession -Times 1 -Scope It
+            Should-Invoke Revoke-PodeSession -Times 1 -Scope It
         }
 
         It 'Removes the user, and kills the session, redirecting to root' {
@@ -133,27 +133,27 @@ InModuleScope -ModuleName 'Pode' {
 
             Remove-PodeAuthSession
 
-            $WebEvent.Auth.Count | Should -Be 0
-            $WebEvent.Auth.User | Should -Be $null
-            $WebEvent.Session.Data.Auth | Should -Be $null
+            $WebEvent.Auth.Count | Should-Be 0
+            $WebEvent.Auth.User | Should-BeNull
+            $WebEvent.Session.Data.Auth | Should-BeNull
 
-            Should -Invoke Revoke-PodeSession -Times 1 -Scope It
+            Should-Invoke Revoke-PodeSession -Times 1 -Scope It
         }
     }
 
     Describe 'Test-PodeJwt' {
         It 'No exception - successful validation' {
-            (Test-PodeJwt @{}) | Should -Be $null
+            (Test-PodeJwt @{}) | Should-BeNull
         }
 
         It 'Throws exception - the JWT has expired' {
             # "exp" (Expiration Time) Claim
-            { Test-PodeJwt @{exp = 1 } } | Should -Throw -ExceptionType ([System.Exception]) -ExpectedMessage $PodeLocale.jwtExpiredExceptionMessage
+            { Test-PodeJwt @{exp = 1 } } | Should-Throw -ExceptionMessage $PodeLocale.jwtExpiredExceptionMessage -ExceptionType ([System.Exception])
         }
 
         It 'Throws exception - the JWT is not yet valid for use' {
             # "nbf" (Not Before) Claim
-            { Test-PodeJwt @{nbf = 99999999999 } } | Should -Throw -ExceptionType ([System.Exception]) -ExpectedMessage $PodeLocale.jwtNotYetValidExceptionMessage
+            { Test-PodeJwt @{nbf = 99999999999 } } | Should-Throw -ExceptionMessage $PodeLocale.jwtNotYetValidExceptionMessage -ExceptionType ([System.Exception])
         }
     }
 
@@ -176,27 +176,27 @@ InModuleScope -ModuleName 'Pode' {
 
         It 'Expands discrete authentication methods correctly' {
             $expandedAuthNames = Expand-PodeAuthMerge -Names @('BasicAuth', 'ApiKeyAuth')
-            $expandedAuthNames | Should -Contain 'BasicAuth'
-            $expandedAuthNames | Should -Contain 'ApiKeyAuth'
-            $expandedAuthNames.Count | Should -Be 2
+            $expandedAuthNames | Should-ContainCollection 'BasicAuth'
+            $expandedAuthNames | Should-ContainCollection 'ApiKeyAuth'
+            $expandedAuthNames.Count | Should-Be 2
         }
 
         It 'Expands merged authentication methods into individual components' {
             $expandedAuthNames = Expand-PodeAuthMerge -Names @('CustomMergedAuth')
-            $expandedAuthNames | Should -Contain 'BasicAuth'
-            $expandedAuthNames | Should -Contain 'ApiKeyAuth'
-            $expandedAuthNames.Count | Should -Be 2
+            $expandedAuthNames | Should-ContainCollection 'BasicAuth'
+            $expandedAuthNames | Should-ContainCollection 'ApiKeyAuth'
+            $expandedAuthNames.Count | Should-Be 2
         }
 
         It 'Handles anonymous access special case' {
             $expandedAuthNames = Expand-PodeAuthMerge -Names @('%_allowanon_%')
-            $expandedAuthNames | Should -Contain '%_allowanon_%'
-            $expandedAuthNames.Count | Should -Be 1
+            $expandedAuthNames | Should-ContainCollection '%_allowanon_%'
+            $expandedAuthNames.Count | Should-Be 1
         }
 
         It 'Handles empty and invalid inputs' {
-            { Expand-PodeAuthMerge -Names @() } | Should -Throw
-            { Expand-PodeAuthMerge -Names @('NonExistentAuth') } | Should -Throw
+            { Expand-PodeAuthMerge -Names @() } | Should-Throw
+            { Expand-PodeAuthMerge -Names @('NonExistentAuth') } | Should-Throw
         }
     }
 }

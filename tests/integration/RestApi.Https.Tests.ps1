@@ -149,146 +149,146 @@ Describe 'REST API HTTPS Requests' {
         # test curl
         if ($useCurl) {
             $result = (curl -s -X GET "$($Endpoint)/ping" -k) | ConvertFrom-Json
-            $result.Result | Should -Be 'Pong'
+            $result.Result | Should-Be 'Pong'
         }
 
         # test Invoke-RestMethod
         $result = Invoke-RestMethod -Uri "$($Endpoint)/ping" -Method Get @splatter
-        $result.Result | Should -Be 'Pong'
+        $result.Result | Should-Be 'Pong'
     }
 
     It 'responds back with 404 for invalid route' {
         # test curl
         if ($useCurl) {
             $status_code = (curl -s -o /dev/null -w '%{http_code}' "$Endpoint/eek" -k)
-            $status_code | Should -be 404
+            $status_code | Should-Be 404
         }
 
         # test Invoke-RestMethod
-        { Invoke-RestMethod -Uri "$($Endpoint)/eek" -Method Get -ErrorAction Stop @splatter } | Should -Throw -ExpectedMessage '*404*'
+        { Invoke-RestMethod -Uri "$($Endpoint)/eek" -Method Get -ErrorAction Stop @splatter } | Should-Throw -ExceptionMessage '*404*'
     }
 
     It 'responds back with 405 for incorrect method' {
         # test curl
         if ($useCurl) {
             $status_code = (curl -X POST -s -o /dev/null -w '%{http_code}' "$Endpoint/ping" -k)
-            $status_code | Should -be 405
+            $status_code | Should-Be 405
         }
 
         # test Invoke-RestMethod
-        { Invoke-RestMethod -Uri "$($Endpoint)/ping" -Method Post -ErrorAction Stop @splatter } | Should -Throw -ExpectedMessage '*405*'
+        { Invoke-RestMethod -Uri "$($Endpoint)/ping" -Method Post -ErrorAction Stop @splatter } | Should-Throw -ExceptionMessage '*405*'
     }
 
     It 'responds with simple query parameter' {
         # test curl
         if ($useCurl) {
             $result = (curl -s -X GET "$($Endpoint)/data/query?username=rick" -k) | ConvertFrom-Json
-            $result.Username | Should -Be 'rick'
+            $result.Username | Should-Be 'rick'
         }
 
         # test Invoke-RestMethod
         $result = Invoke-RestMethod -Uri "$($Endpoint)/data/query?username=rick" -Method Get @splatter
-        $result.Username | Should -Be 'rick'
+        $result.Username | Should-Be 'rick'
     }
 
     It 'responds with simple payload parameter - json' {
         # test curl
         if ($useCurl) {
             $result = curl -s -X POST "$($Endpoint)/data/payload" -H 'Content-Type: application/json' -d '{"username":"rick"}' -k | ConvertFrom-Json
-            $result.Username | Should -Be 'rick'
+            $result.Username | Should-Be 'rick'
         }
 
         # test Invoke-RestMethod
         $result = Invoke-RestMethod -Uri "$($Endpoint)/data/payload" -Method Post -Body '{"username":"rick"}' -ContentType 'application/json' @splatter
-        $result.Username | Should -Be 'rick'
+        $result.Username | Should-Be 'rick'
     }
 
     It 'responds with simple payload parameter - xml' {
         # test curl
         if ($useCurl) {
             $result = curl -s -X POST "$($Endpoint)/data/payload" -H 'Content-Type: application/xml' -d '<username>rick</username>' -k | ConvertFrom-Json
-            $result.Username | Should -Be 'rick'
+            $result.Username | Should-Be 'rick'
         }
 
         # test Invoke-RestMethod
         $result = Invoke-RestMethod -Uri "$($Endpoint)/data/payload" -Method Post -Body '<username>rick</username>' -ContentType 'application/xml' @splatter
-        $result.Username | Should -Be 'rick'
+        $result.Username | Should-Be 'rick'
     }
 
     It 'responds with simple payload parameter forced to json' {
         # test curl
         if ($useCurl) {
             $result = curl -s -X POST "$($Endpoint)/data/payload-forced-type"  -d '{"username":"rick"}' -k | ConvertFrom-Json
-            $result.Username | Should -Be 'rick'
+            $result.Username | Should-Be 'rick'
         }
 
         # test Invoke-RestMethod
         $result = Invoke-RestMethod -Uri "$($Endpoint)/data/payload-forced-type" -Method Post -Body '{"username":"rick"}' @splatter
-        $result.Username | Should -Be 'rick'
+        $result.Username | Should-Be 'rick'
     }
 
     It 'responds with simple route parameter' {
         # test curl
         if ($useCurl) {
             $result = (curl -s -X GET "$($Endpoint)/data/param/rick" -k) | ConvertFrom-Json
-            $result.Username | Should -Be 'rick'
+            $result.Username | Should-Be 'rick'
         }
 
         # test Invoke-RestMethod
         $result = Invoke-RestMethod -Uri "$($Endpoint)/data/param/rick" -Method Get @splatter
-        $result.Username | Should -Be 'rick'
+        $result.Username | Should-Be 'rick'
     }
 
     It 'responds with simple route parameter long' {
         # test curl
         if ($useCurl) {
             $result = (curl -s -X GET "$($Endpoint)/data/param/rick/messages" -k) | ConvertFrom-Json
-            $result.Messages[0] | Should -Be 'Hello, world!'
-            $result.Messages[1] | Should -Be 'Greetings'
-            $result.Messages[2] | Should -Be 'Wubba Lub'
+            $result.Messages[0] | Should-Be 'Hello, world!'
+            $result.Messages[1] | Should-Be 'Greetings'
+            $result.Messages[2] | Should-Be 'Wubba Lub'
         }
 
         # test Invoke-RestMethod
         $result = Invoke-RestMethod -Uri "$($Endpoint)/data/param/rick/messages" -Method Get @splatter
-        $result.Messages[0] | Should -Be 'Hello, world!'
-        $result.Messages[1] | Should -Be 'Greetings'
-        $result.Messages[2] | Should -Be 'Wubba Lub'
+        $result.Messages[0] | Should-Be 'Hello, world!'
+        $result.Messages[1] | Should-Be 'Greetings'
+        $result.Messages[2] | Should-Be 'Wubba Lub'
     }
 
     It 'responds ok to remove account' {
         # test curl
         if ($useCurl) {
             $result = (curl -s -X DELETE "$($Endpoint)/api/rick/remove" -k) | ConvertFrom-Json
-            $result.Result | Should -Be 'OK'
+            $result.Result | Should-Be 'OK'
         }
 
         # test Invoke-RestMethod
         $result = Invoke-RestMethod -Uri "$($Endpoint)/api/rick/remove" -Method Delete @splatter
-        $result.Result | Should -Be 'OK'
+        $result.Result | Should-Be 'OK'
     }
 
     It 'responds ok to replace account' {
         # test curl
         if ($useCurl) {
             $result = (curl -s -X PUT "$($Endpoint)/api/rick/replace" -k) | ConvertFrom-Json
-            $result.Result | Should -Be 'OK'
+            $result.Result | Should-Be 'OK'
         }
 
         # test Invoke-RestMethod
         $result = Invoke-RestMethod -Uri "$($Endpoint)/api/rick/replace" -Method Put @splatter
-        $result.Result | Should -Be 'OK'
+        $result.Result | Should-Be 'OK'
     }
 
     It 'responds ok to update account' {
         # test curl
         if ($useCurl) {
             $result = (curl -s -X PATCH "$($Endpoint)/api/rick/update" -k) | ConvertFrom-Json
-            $result.Result | Should -Be 'OK'
+            $result.Result | Should-Be 'OK'
         }
 
         # test Invoke-RestMethod
         $result = Invoke-RestMethod -Uri "$($Endpoint)/api/rick/update" -Method Patch @splatter
-        $result.Result | Should -Be 'OK'
+        $result.Result | Should-Be 'OK'
     }
 
     It 'decodes encoded payload parameter - gzip' {
@@ -317,12 +317,12 @@ Describe 'REST API HTTPS Requests' {
 
                 # Cleanup the temporary file
                 Remove-Item -Path $tempFile
-                $result.Username | Should -Be 'rick'
+                $result.Username | Should-Be 'rick'
             }
 
             # make the request
             $result = Invoke-RestMethod -Uri "$($Endpoint)/encoding/transfer" -Method Post -Body $compressedData -Headers @{ 'Transfer-Encoding' = 'gzip' } -ContentType 'application/json' @splatter
-            $result.Username | Should -Be 'rick'
+            $result.Username | Should-Be 'rick'
         }
         finally {
             $ms.Dispose()
@@ -356,12 +356,12 @@ Describe 'REST API HTTPS Requests' {
 
                 # Cleanup the temporary file
                 Remove-Item -Path $tempFile
-                $result.Username | Should -Be 'rick'
+                $result.Username | Should-Be 'rick'
             }
 
             # test Invoke-RestMethod
             $result = Invoke-RestMethod -Uri "$($Endpoint)/encoding/transfer" -Method Post -Body $compressedData -Headers @{  'Transfer-Encoding' = 'deflate' } -ContentType 'application/json' @splatter
-            $result.Username | Should -Be 'rick'
+            $result.Username | Should-Be 'rick'
         }
         finally {
             $ms.Dispose()
@@ -395,12 +395,12 @@ Describe 'REST API HTTPS Requests' {
 
                 # Cleanup the temporary file
                 Remove-Item -Path $tempFile
-                $result.Username | Should -Be 'rick'
+                $result.Username | Should-Be 'rick'
             }
 
             # test Invoke-RestMethod
             $result = Invoke-RestMethod -Uri "$($Endpoint)/encoding/transfer-forced-type" -Method Post -Body $compressedData -ContentType 'application/json' @splatter
-            $result.Username | Should -Be 'rick'
+            $result.Username | Should-Be 'rick'
         }
         finally {
             $ms.Dispose()
@@ -411,71 +411,71 @@ Describe 'REST API HTTPS Requests' {
         # test curl
         if ($useCurl) {
             $result = (curl -s -X GET "$($Endpoint)/all" -k) | ConvertFrom-Json
-            $result.Result | Should -Be 'OK'
+            $result.Result | Should-Be 'OK'
 
             $result = (curl -s -X PUT "$($Endpoint)/all" -k) | ConvertFrom-Json
-            $result.Result | Should -Be 'OK'
+            $result.Result | Should-Be 'OK'
 
             $result = (curl -s -X PATCH "$($Endpoint)/all" -k) | ConvertFrom-Json
-            $result.Result | Should -Be 'OK'
+            $result.Result | Should-Be 'OK'
         }
 
         # test Invoke-RestMethod
         $result = Invoke-RestMethod -Uri "$($Endpoint)/all" -Method Get @splatter
-        $result.Result | Should -Be 'OK'
+        $result.Result | Should-Be 'OK'
 
         $result = Invoke-RestMethod -Uri "$($Endpoint)/all" -Method Put @splatter
-        $result.Result | Should -Be 'OK'
+        $result.Result | Should-Be 'OK'
 
         $result = Invoke-RestMethod -Uri "$($Endpoint)/all" -Method Patch @splatter
-        $result.Result | Should -Be 'OK'
+        $result.Result | Should-Be 'OK'
     }
 
     It 'route with a wild card' {
         # test curl
         if ($useCurl) {
             $result = (curl -s -X GET "$($Endpoint)/api/stuff/hello" -k) | ConvertFrom-Json
-            $result.Result | Should -Be 'OK'
+            $result.Result | Should-Be 'OK'
 
             $result = (curl -s -X GET "$($Endpoint)/api/random/hello" -k) | ConvertFrom-Json
-            $result.Result | Should -Be 'OK'
+            $result.Result | Should-Be 'OK'
 
             $result = (curl -s -X GET "$($Endpoint)/api/123/hello" -k) | ConvertFrom-Json
-            $result.Result | Should -Be 'OK'
+            $result.Result | Should-Be 'OK'
         }
 
         # test Invoke-RestMethod
         $result = Invoke-RestMethod -Uri "$($Endpoint)/api/stuff/hello" -Method Get @splatter
-        $result.Result | Should -Be 'OK'
+        $result.Result | Should-Be 'OK'
 
         $result = Invoke-RestMethod -Uri "$($Endpoint)/api/random/hello" -Method Get @splatter
-        $result.Result | Should -Be 'OK'
+        $result.Result | Should-Be 'OK'
 
         $result = Invoke-RestMethod -Uri "$($Endpoint)/api/123/hello" -Method Get @splatter
-        $result.Result | Should -Be 'OK'
+        $result.Result | Should-Be 'OK'
     }
 
     It 'route importing outer function' {
         # test curl
         if ($useCurl) {
             $result = (curl -s -X GET "$($Endpoint)/imported/func/outer" -k) | ConvertFrom-Json
-            $result.Message | Should -Be 'Outer Hello'
+            $result.Message | Should-Be 'Outer Hello'
         }
 
         # test Invoke-RestMethod
         $result = Invoke-RestMethod -Uri "$($Endpoint)/imported/func/outer" -Method Get @splatter
-        $result.Message | Should -Be 'Outer Hello'
+        $result.Message | Should-Be 'Outer Hello'
     }
 
     It 'route importing outer function' {
         # test curl
         if ($useCurl) {
             $result = (curl -s -X GET "$($Endpoint)/imported/func/inner" -k) | ConvertFrom-Json
-            $result.Message | Should -Be 'Inner Hello'
+            $result.Message | Should-Be 'Inner Hello'
         }
 
         # test Invoke-RestMethod
         $result = Invoke-RestMethod -Uri "$($Endpoint)/imported/func/inner" -Method Get @splatter
-        $result.Message | Should -Be 'Inner Hello'
+        $result.Message | Should-Be 'Inner Hello'
     }
 }

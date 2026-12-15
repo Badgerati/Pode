@@ -42,12 +42,12 @@ Describe 'Localization Check' {
     Describe 'Verify Invalid Hashtable Keys in [<_>]' -ForEach  ($sourceFiles) -AllowNullOrEmptyForEach {
         $keysInFile = Export-KeysFromFile -filePath $_
         It "should find the key '[<_>]' in the hashtable"  -ForEach  ($keysInFile) -AllowNullOrEmptyForEach {
-            $PodeLocale.Keys -contains $_ | Should -BeTrue
+            $PodeLocale.Keys -contains $_ | Should-BeTruthy
         }
     }
 
     It "Check 'throw' is not using a static string in [<_>]" -ForEach  ($sourceFiles) -AllowNullOrEmptyForEach {
-        (Get-Content -Path $_ -Raw -Force) -match 'throw\s*["\'']' | Should -BeFalse
+        (Get-Content -Path $_ -Raw -Force) -match 'throw\s*["\'']' | Should-BeFalsy
     }
 
     Describe  'Verifying Language [<_>]' -ForEach  ($languageDirs) -AllowNullOrEmptyForEach {
@@ -56,15 +56,15 @@ Describe 'Localization Check' {
         }
 
         it 'Language resource file exist' {
-            Test-Path -Path "$($_)/Pode.psd1" | Should -BeTrue
+            Test-Path -Path "$($_)/Pode.psd1" | Should-BeTruthy
         }
 
         it 'Number of entry equal to the [en]' {
-            $content.Keys.Count | Should -be $PodeLocale.Count
+            $content.Keys.Count | Should-Be $PodeLocale.Count
         }
 
         It  -Name 'Resource File contains <_>' -ForEach ( $LanguageOfReference.Keys) -AllowNullOrEmptyForEach {
-            $content.Keys -contains $_ | Should -BeTrue
+            $content.Keys -contains $_ | Should-BeTruthy
         }
     }
 }
