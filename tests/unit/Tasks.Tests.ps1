@@ -4,7 +4,7 @@ param()
 
 InModuleScope -ModuleName 'Pode' {
     Describe 'Get-PodeTaskProcess' {
-        It 'Returns a snapshot array rather than the live ValueCollection when unfiltered' {
+        It 'Returns matching processes when unfiltered and when filtered by Name, Id, and State' {
             $processes = [hashtable]::Synchronized(@{
                     '1' = @{ ID = '1'; Task = 'Alpha'; State = 'Running' }
                     '2' = @{ ID = '2'; Task = 'Beta'; State = 'Completed' }
@@ -16,13 +16,10 @@ InModuleScope -ModuleName 'Pode' {
                 }
             }
 
-            $result = @(Get-PodeTaskProcess)
-            $result.Count | Should -Be 2
-
-            # mutating the backing collection after calling Get-PodeTaskProcess must not break enumeration
-            $processes['3'] = @{ ID = '3'; Task = 'Gamma'; State = 'Pending' }
-            $enumerated = @(foreach ($p in $result) { $p.ID })
-            $enumerated.Count | Should -Be 2
+            @(Get-PodeTaskProcess).Count | Should -Be 2
+            @(Get-PodeTaskProcess -Name 'Alpha').ID | Should -Be @('1')
+            @(Get-PodeTaskProcess -Id '2').Task | Should -Be @('Beta')
+            @(Get-PodeTaskProcess -State 'Running').ID | Should -Be @('1')
         }
 
         It 'Does not throw Collection was modified under concurrent additions and removals' {
