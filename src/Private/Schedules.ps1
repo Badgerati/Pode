@@ -33,8 +33,8 @@ function Start-PodeScheduleRunspace {
                         continue
                     }
 
-                    # if it's completed or expired, dispose and remove
-                    if ($process.Runspace.Handler.IsCompleted -or ($process.ExpireTime -lt $now)) {
+                    # if it's completed, expired, or awaiting removal, request stop and dispose once ended
+                    if ($process.RemoveRequested -or $process.Runspace.Handler.IsCompleted -or ($process.ExpireTime -lt $now)) {
                         Close-PodeScheduleInternal -Process $process
                     }
                 }
@@ -134,7 +134,70 @@ function Close-PodeScheduleInternal {
         return
     }
 
-    Close-PodeDisposable -Disposable $Process.Runspace.Pipeline
+    $pipeline = $Process.Runspace.Pipeline
+    $handler = $Process.Runspace.Handler
+
+    if ($null -ne $pipeline) {
+        $alreadyDisposed = $false
+        $shouldStop = $false
+
+        [System.Threading.Monitor]::Enter($Process)
+        try {
+            $alreadyDisposed = [bool]$Process.PipelineDisposed
+            if (!$alreadyDisposed -and !$Process.StopRequested) {
+                $Process.StopRequested = $true
+                $shouldStop = $true
+            }
+        }
+        finally {
+            [System.Threading.Monitor]::Exit($Process)
+        }
+
+        if (!$alreadyDisposed) {
+            if ($shouldStop) {
+                try {
+                    if ($pipeline.InvocationStateInfo.State -eq 'Running') {
+                        $null = $pipeline.BeginStop($null, $null)
+                    }
+                }
+                catch {
+                    # already stopping, completed or disposed
+                }
+            }
+
+            $ended = [bool]$handler.IsCompleted -or
+                ($pipeline.InvocationStateInfo.State -iin 'Completed', 'Failed', 'Stopped', 'Disconnected', 'NotStarted')
+
+            if (!$ended) {
+                [System.Threading.Monitor]::Enter($Process)
+                try {
+                    $Process.RemoveRequested = $true
+                }
+                finally {
+                    [System.Threading.Monitor]::Exit($Process)
+                }
+
+                return
+            }
+
+            $shouldDispose = $false
+            [System.Threading.Monitor]::Enter($Process)
+            try {
+                if (!$Process.PipelineDisposed) {
+                    $Process.PipelineDisposed = $true
+                    $shouldDispose = $true
+                }
+            }
+            finally {
+                [System.Threading.Monitor]::Exit($Process)
+            }
+
+            if ($shouldDispose) {
+                Close-PodeDisposable -Disposable $pipeline
+            }
+        }
+    }
+
     $null = $PodeContext.Schedules.Processes.Remove($Process.ID)
 }
 
@@ -247,13 +310,16 @@ function Invoke-PodeInternalScheduleLogic {
         # add the schedule process
         $PodeContext.Schedules.Processes[$processId] = @{
             ID         = $processId
-            Schedule   = $Schedule.Name
-            Runspace   = $null
-            CreateTime = $createTime
-            StartTime  = $null
-            ExpireTime = $expireTime
-            Timeout    = $Schedule.Timeout
-            State      = 'Pending'
+            Schedule         = $Schedule.Name
+            Runspace         = $null
+            CreateTime       = $createTime
+            StartTime        = $null
+            ExpireTime       = $expireTime
+            Timeout          = $Schedule.Timeout
+            State            = 'Pending'
+            PipelineDisposed = $false
+            StopRequested    = $false
+            RemoveRequested  = $false
         }
 
         # start the schedule runspace

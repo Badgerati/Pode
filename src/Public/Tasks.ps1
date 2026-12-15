@@ -712,7 +712,7 @@ function Restart-PodeTaskProcess {
     process {
         $task = Restart-PodeTaskInternal -ProcessId $Process.ID
 
-        if ($Wait) {
+        if ($Wait -and ($null -ne $task)) {
             return (Wait-PodeTask -Process $task -Timeout $Timeout)
         }
 
