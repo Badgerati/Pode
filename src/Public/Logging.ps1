@@ -1095,6 +1095,9 @@ Created using the New-PodeLogEventViewerOverride, etc. functions.
 .PARAMETER CheckInnerException
 If supplied, any exceptions are check for inner exceptions. If one is present, this is also logged.
 
+.PARAMETER AllowDuplicate
+If supplied, logs the exception even when error-log de-duplication is enabled and the exception is marked as already handled or logged.
+
 .EXAMPLE
 try { /* logic */ } catch { $_ | Write-PodeErrorLog }
 
@@ -1137,7 +1140,10 @@ function Write-PodeErrorLog {
 
         [Parameter(ParameterSetName = 'Exception')]
         [switch]
-        $CheckInnerException
+        $CheckInnerException,
+
+        [switch]
+        $AllowDuplicate
     )
 
     process {
@@ -1146,13 +1152,30 @@ function Write-PodeErrorLog {
             return
         }
 
+        $deduplicate = ($null -ne $PodeContext.Server.Logging.Error) -and [bool]$PodeContext.Server.Logging.Error.Deduplicate
+        $_exception = if ($PSCmdlet.ParameterSetName -eq 'Error') {
+            $ErrorRecord.Exception
+        }
+        elseif ($PSCmdlet.ParameterSetName -eq 'Exception') {
+            $Exception
+        }
+        else {
+            $null
+        }
+
+        if ($deduplicate -and !$AllowDuplicate -and ($null -ne $_exception) -and ($null -ne $_exception.Data) -and
+            ($_exception.Data[[PodeLogger]::ERROR_HANDLED_KEY] -or $_exception.Data[[PodeLogger]::ERROR_LOGGED_KEY])) {
+            return
+        }
+
         # attempt to get current contextId
         $contextId = Get-PodeLoggingContextId
 
         # log error object appropriately based on parameter set
+        $accepted = $false
         switch ($PSCmdlet.ParameterSetName) {
             'Exception' {
-                $PodeContext.Server.Logging.Logger.AddException(
+                $accepted = $PodeContext.Server.Logging.Logger.TryAddException(
                     $Exception,
                     $contextId,
                     $Level,
@@ -1163,7 +1186,7 @@ function Write-PodeErrorLog {
             }
 
             'Error' {
-                $PodeContext.Server.Logging.Logger.AddException(
+                $accepted = $PodeContext.Server.Logging.Logger.TryAddException(
                     $ErrorRecord.CategoryInfo.ToString(),
                     $ErrorRecord.Exception.Message,
                     $ErrorRecord.ScriptStackTrace,
@@ -1178,7 +1201,7 @@ function Write-PodeErrorLog {
 
             'Message' {
                 $category = (Get-PSCallStack)[1].Location
-                $PodeContext.Server.Logging.Logger.AddException(
+                $accepted = $PodeContext.Server.Logging.Logger.TryAddException(
                     $category,
                     $Message,
                     [string]::Empty,
@@ -1192,9 +1215,82 @@ function Write-PodeErrorLog {
             }
         }
 
+        if ($deduplicate -and $accepted -and ($null -ne $_exception) -and ($null -ne $_exception.Data) -and !$_exception.Data.IsReadOnly) {
+            $_exception.Data[[PodeLogger]::ERROR_LOGGED_KEY] = $true
+        }
+
         # for exceptions, check the inner exception
         if ($CheckInnerException -and ($null -ne $Exception.InnerException) -and ![string]::IsNullOrWhiteSpace($Exception.InnerException.Message)) {
-            $Exception.InnerException | Write-PodeErrorLog -Level $Level -Metadata $Metadata -Override $Override
+            $Exception.InnerException | Write-PodeErrorLog -Level $Level -Metadata $Metadata -Override $Override -AllowDuplicate:$AllowDuplicate
+        }
+    }
+}
+
+<#
+.SYNOPSIS
+Enables or disables de-duplication for Write-PodeErrorLog.
+
+.DESCRIPTION
+When enabled, Write-PodeErrorLog skips exceptions that have already been accepted by an error log type or marked as handled via Set-PodeErrorHandled, unless -AllowDuplicate is supplied.
+
+.PARAMETER Disable
+If supplied, disables error-log de-duplication.
+
+.EXAMPLE
+Set-PodeErrorLogDeduplication
+
+.EXAMPLE
+Set-PodeErrorLogDeduplication -Disable
+#>
+function Set-PodeErrorLogDeduplication {
+    [CmdletBinding()]
+    param(
+        [switch]
+        $Disable
+    )
+
+    if ($null -eq $PodeContext.Server.Logging.Error) {
+        $PodeContext.Server.Logging.Error = @{}
+    }
+
+    $PodeContext.Server.Logging.Error.Deduplicate = !$Disable.IsPresent
+}
+
+<#
+.SYNOPSIS
+Marks an Exception or ErrorRecord as already handled for error-log de-duplication.
+
+.DESCRIPTION
+Marks an Exception or ErrorRecord with the PodeErrorHandled key in Exception.Data so Write-PodeErrorLog skips it when de-duplication is enabled.
+
+.PARAMETER Exception
+An Exception to mark as handled.
+
+.PARAMETER ErrorRecord
+An ErrorRecord whose Exception will be marked as handled.
+
+.EXAMPLE
+try { /* logic */ } catch { $_ | Set-PodeErrorHandled; throw }
+
+.EXAMPLE
+$ex | Set-PodeErrorHandled
+#>
+function Set-PodeErrorHandled {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory = $true, ValueFromPipeline = $true, ParameterSetName = 'Exception')]
+        [System.Exception]
+        $Exception,
+
+        [Parameter(Mandatory = $true, ValueFromPipeline = $true, ParameterSetName = 'Error')]
+        [System.Management.Automation.ErrorRecord]
+        $ErrorRecord
+    )
+
+    process {
+        $_exception = if ($PSCmdlet.ParameterSetName -eq 'Error') { $ErrorRecord.Exception } else { $Exception }
+        if (($null -ne $_exception) -and ($null -ne $_exception.Data) -and !$_exception.Data.IsReadOnly) {
+            $_exception.Data[[PodeLogger]::ERROR_HANDLED_KEY] = $true
         }
     }
 }

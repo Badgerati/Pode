@@ -351,6 +351,8 @@
         'Remove-PodeLogType',
         'Clear-PodeLogTypes',
         'Write-PodeErrorLog',
+        'Set-PodeErrorLogDeduplication',
+        'Set-PodeErrorHandled',
         'Write-PodeLog',
         'Protect-PodeLogItem',
         'Use-PodeLogging',

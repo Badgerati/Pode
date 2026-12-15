@@ -124,6 +124,53 @@ InModuleScope -ModuleName 'Pode' {
 
             $PodeContext.Server.Logging.Logger.Count | Should -Be 0
         }
+
+        It 'Logs duplicates by default when deduplication is off' {
+            $logType = [Pode.Utilities.Logging.PodeLogErrorType]::new([Pode.Utilities.Logging.PodeLogger]::ERROR_LOG_TYPE_NAME, @('Error'), @('Server'), $false)
+            $PodeContext.Server.Logging.Logger.RegisterType($logType)
+
+            $exp = [exception]::new('dup error')
+            Write-PodeErrorLog -Exception $exp
+            Write-PodeErrorLog -Exception $exp
+
+            $PodeContext.Server.Logging.Logger.Count | Should -Be 2
+        }
+
+        It 'Skips already-logged and handled exceptions when deduplication is enabled, unless -AllowDuplicate is set' {
+            Set-PodeErrorLogDeduplication
+            $logType = [Pode.Utilities.Logging.PodeLogErrorType]::new([Pode.Utilities.Logging.PodeLogger]::ERROR_LOG_TYPE_NAME, @('Error'), @('Server'), $false)
+            $PodeContext.Server.Logging.Logger.RegisterType($logType)
+
+            # Filtered Warning must NOT mark the exception, so subsequent Error still logs
+            $exp = [exception]::new('filtered then logged')
+            Write-PodeErrorLog -Exception $exp -Level Warning
+            $PodeContext.Server.Logging.Logger.Count | Should -Be 0
+            $exp.Data['PodeErrorLogged'] | Should -BeNullOrEmpty
+
+            Write-PodeErrorLog -Exception $exp -Level Error
+            $PodeContext.Server.Logging.Logger.Count | Should -Be 1
+            $exp.Data['PodeErrorLogged'] | Should -BeTrue
+
+            # Rethrown / second call is skipped
+            Write-PodeErrorLog -Exception $exp -Level Error
+            $PodeContext.Server.Logging.Logger.Count | Should -Be 1
+
+            # -AllowDuplicate overrides deduplication (and forwards to -CheckInnerException)
+            $inner = [exception]::new('inner error')
+            $outer = [exception]::new('outer error', $inner)
+            Write-PodeErrorLog -Exception $outer -CheckInnerException
+            $PodeContext.Server.Logging.Logger.Count | Should -Be 3
+            Write-PodeErrorLog -Exception $outer -CheckInnerException
+            $PodeContext.Server.Logging.Logger.Count | Should -Be 3
+            Write-PodeErrorLog -Exception $outer -CheckInnerException -AllowDuplicate
+            $PodeContext.Server.Logging.Logger.Count | Should -Be 5
+
+            # Set-PodeErrorHandled suppresses logging
+            $handled = [exception]::new('handled by app')
+            $handled | Set-PodeErrorHandled
+            Write-PodeErrorLog -Exception $handled
+            $PodeContext.Server.Logging.Logger.Count | Should -Be 5
+        }
     }
 
     Describe 'Protect-PodeLogItem' {
