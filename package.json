@@ -10,7 +10,7 @@
     "bootstrap": "5.3.9",
     "openapi-explorer": "2.4.838",
     "rapidoc": "14.2.0",
-    "rapipdf": "3.0.0",
+    "rapipdf": "3.0.1",
     "redoc": "3.2.0",
     "swagger-editor-dist": "4.14.8",
     "swagger-ui-dist": "5.36.0"
