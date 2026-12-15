@@ -87,6 +87,105 @@ InModuleScope -ModuleName 'Pode' {
             $null = $handler.AsyncWaitHandle.WaitOne(5000)
             $null = Close-PodeTaskInternal -Process $proc -PassThru
         }
+
+        It 'Does not stamp StopRequested when closing an already-completed pipeline' {
+            $ps = [powershell]::Create()
+            $null = $ps.AddScript({ 'done' })
+            $handler = $ps.BeginInvoke()
+            $null = $handler.AsyncWaitHandle.WaitOne(5000)
+
+            $proc = @{
+                ID               = 'done-1'
+                Task             = 'quick'
+                Runspace         = @{ Pipeline = $ps; Handler = $handler }
+                Result           = [System.Management.Automation.PSDataCollection[psobject]]::new()
+                State            = 'Completed'
+                PipelineDisposed = $false
+                StopRequested    = $false
+                RemoveRequested  = $false
+                Restarting       = $false
+            }
+
+            $PodeContext = @{
+                Tasks = @{
+                    Processes = [hashtable]::Synchronized(@{ 'done-1' = $proc })
+                }
+            }
+
+            $released = Close-PodeTaskInternal -Process $proc -PassThru
+            $released | Should -BeTrue
+            $proc.StopRequested | Should -BeFalse
+            $proc.PipelineDisposed | Should -BeTrue
+            $PodeContext.Tasks.Processes.ContainsKey('done-1') | Should -BeFalse
+        }
+
+        It 'Does not resurrect a process with RemoveRequested set during Restart-PodeTaskInternal' {
+            $proc = @{
+                ID               = 'closing-1'
+                Task             = 'wedged'
+                Parameters       = @{}
+                Runspace         = $null
+                Result           = $null
+                Timeout          = @{ Value = -1; From = 'Create' }
+                Retry            = @{ Count = 0; From = $null }
+                State            = 'Failed'
+                PipelineDisposed = $true
+                StopRequested    = $true
+                RemoveRequested  = $true
+                Restarting       = $false
+            }
+
+            $PodeContext = @{
+                Tasks = @{
+                    Items     = @{ wedged = @{ Name = 'wedged'; Retry = @{ Max = 3; Delay = 0 } } }
+                    Processes = [hashtable]::Synchronized(@{ 'closing-1' = $proc })
+                }
+            }
+
+            $ret = Restart-PodeTaskInternal -ProcessId 'closing-1'
+            $ret | Should -BeNullOrEmpty
+            $proc.RemoveRequested | Should -BeTrue
+            $proc.Retry.Count | Should -Be 0
+        }
+
+        It 'Clears stale Runspace and restores Failed state if Add-PodeRunspace throws during restart' {
+            Mock Add-PodeRunspace { throw 'runspace pool closed' }
+            Mock Write-PodeErrorLog { }
+
+            $ps = [powershell]::Create()
+            $null = $ps.AddScript({ 'done' })
+            $handler = $ps.BeginInvoke()
+            $null = $handler.AsyncWaitHandle.WaitOne(5000)
+
+            $proc = @{
+                ID               = 'fail-restart-1'
+                Task             = 'wedged'
+                Parameters       = @{}
+                Runspace         = @{ Pipeline = $ps; Handler = $handler }
+                Result           = [System.Management.Automation.PSDataCollection[psobject]]::new()
+                Timeout          = @{ Value = -1; From = 'Create' }
+                Retry            = @{ Count = 0; From = $null }
+                State            = 'Failed'
+                PipelineDisposed = $false
+                StopRequested    = $false
+                RemoveRequested  = $false
+                Restarting       = $false
+            }
+
+            $PodeContext = @{
+                Tasks = @{
+                    Items     = @{ wedged = @{ Name = 'wedged'; Retry = @{ Max = 3; Delay = 0 } } }
+                    Processes = [hashtable]::Synchronized(@{ 'fail-restart-1' = $proc })
+                }
+            }
+
+            $ret = Restart-PodeTaskInternal -ProcessId 'fail-restart-1'
+            $ret | Should -BeNullOrEmpty
+            $proc.Runspace | Should -BeNullOrEmpty
+            $proc.State | Should -Be 'Failed'
+            $proc.Restarting | Should -BeFalse
+            $proc.Exception.Exception.Message | Should -Be 'runspace pool closed'
+        }
     }
 
     Describe 'Close-PodeScheduleInternal (non-blocking)' {

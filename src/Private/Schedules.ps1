@@ -137,23 +137,22 @@ function Close-PodeScheduleInternal {
     $pipeline = $Process.Runspace.Pipeline
     $handler = $Process.Runspace.Handler
 
-    if ($null -ne $pipeline) {
-        $alreadyDisposed = $false
-        $shouldStop = $false
+    if (($null -ne $pipeline) -and !$Process.PipelineDisposed) {
+        $ended = Test-PodePipelineEnded -Pipeline $pipeline -Handler $handler
 
-        [System.Threading.Monitor]::Enter($Process)
-        try {
-            $alreadyDisposed = [bool]$Process.PipelineDisposed
-            if (!$alreadyDisposed -and !$Process.StopRequested) {
-                $Process.StopRequested = $true
-                $shouldStop = $true
+        if (!$ended) {
+            $shouldStop = $false
+            [System.Threading.Monitor]::Enter($Process)
+            try {
+                if (!$Process.PipelineDisposed -and !$Process.StopRequested) {
+                    $Process.StopRequested = $true
+                    $shouldStop = $true
+                }
             }
-        }
-        finally {
-            [System.Threading.Monitor]::Exit($Process)
-        }
+            finally {
+                [System.Threading.Monitor]::Exit($Process)
+            }
 
-        if (!$alreadyDisposed) {
             if ($shouldStop) {
                 try {
                     if ($pipeline.InvocationStateInfo.State -eq 'Running') {
@@ -162,11 +161,11 @@ function Close-PodeScheduleInternal {
                 }
                 catch {
                     # already stopping, completed or disposed
+                    $null = $_
                 }
             }
 
-            $ended = [bool]$handler.IsCompleted -or
-                ($pipeline.InvocationStateInfo.State -iin 'Completed', 'Failed', 'Stopped', 'Disconnected', 'NotStarted')
+            $ended = Test-PodePipelineEnded -Pipeline $pipeline -Handler $handler
 
             if (!$ended) {
                 [System.Threading.Monitor]::Enter($Process)
@@ -179,22 +178,22 @@ function Close-PodeScheduleInternal {
 
                 return
             }
+        }
 
-            $shouldDispose = $false
-            [System.Threading.Monitor]::Enter($Process)
-            try {
-                if (!$Process.PipelineDisposed) {
-                    $Process.PipelineDisposed = $true
-                    $shouldDispose = $true
-                }
+        $shouldDispose = $false
+        [System.Threading.Monitor]::Enter($Process)
+        try {
+            if (!$Process.PipelineDisposed) {
+                $Process.PipelineDisposed = $true
+                $shouldDispose = $true
             }
-            finally {
-                [System.Threading.Monitor]::Exit($Process)
-            }
+        }
+        finally {
+            [System.Threading.Monitor]::Exit($Process)
+        }
 
-            if ($shouldDispose) {
-                Close-PodeDisposable -Disposable $pipeline
-            }
+        if ($shouldDispose) {
+            Close-PodeDisposable -Disposable $pipeline
         }
     }
 
