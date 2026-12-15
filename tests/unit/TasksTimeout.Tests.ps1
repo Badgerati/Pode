@@ -131,5 +131,40 @@ InModuleScope -ModuleName 'Pode' {
             Should -Invoke Close-PodeTaskInternal -Times 1 -ParameterFilter { ($Process.ID -eq 's1') -and $Keep }
             Should -Invoke Write-PodeErrorLog -Times 1
         }
+
+        It 'Close-PodeTaskInternal -Keep disposes pipeline only once and preserves Result until removal' {
+            $ps = [powershell]::Create()
+            $null = $ps.AddScript({ 'ok' })
+            $h = $ps.BeginInvoke()
+            $null = $h.AsyncWaitHandle.WaitOne(5000)
+
+            $res = [System.Management.Automation.PSDataCollection[psobject]]::new()
+            $res.Add('payload')
+
+            $proc = @{
+                ID               = 'keep-1'
+                Task             = 'slow'
+                Runspace         = @{ Pipeline = $ps; Handler = $h }
+                Result           = $res
+                PipelineDisposed = $false
+            }
+            $PodeContext = @{
+                Tasks = @{
+                    Processes = [hashtable]::Synchronized(@{ 'keep-1' = $proc })
+                }
+            }
+
+            Close-PodeTaskInternal -Process $proc -Keep
+            $proc.PipelineDisposed | Should -BeTrue
+            # Result must remain readable (e.g. for Wait-PodeTask) while retained
+            { $proc.Result.ReadAll() } | Should -Not -Throw
+
+            # Second -Keep pass must not throw on already-disposed pipeline
+            { Close-PodeTaskInternal -Process $proc -Keep } | Should -Not -Throw
+
+            # Final close without -Keep removes process and disposes Result
+            Close-PodeTaskInternal -Process $proc
+            $PodeContext.Tasks.Processes.ContainsKey('keep-1') | Should -BeFalse
+        }
     }
 }

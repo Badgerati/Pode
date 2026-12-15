@@ -157,12 +157,28 @@ function Close-PodeTaskInternal {
         return
     }
 
-    # close the runspace
-    Close-PodeDisposable -Disposable $Process.Runspace.Pipeline
-    Close-PodeDisposable -Disposable $Process.Result
+    # close the runspace once (avoid re-disposing on every housekeeper pass while retained)
+    if (($null -ne $Process.Runspace.Pipeline) -and !$Process.PipelineDisposed) {
+        $shouldDispose = $false
+        [System.Threading.Monitor]::Enter($Process)
+        try {
+            if (!$Process.PipelineDisposed) {
+                $Process.PipelineDisposed = $true
+                $shouldDispose = $true
+            }
+        }
+        finally {
+            [System.Threading.Monitor]::Exit($Process)
+        }
 
-    # remove the process
+        if ($shouldDispose) {
+            Close-PodeDisposable -Disposable $Process.Runspace.Pipeline
+        }
+    }
+
+    # only dispose Result when removing the process, so Wait-PodeTask callers can still read it
     if (!$Keep) {
+        Close-PodeDisposable -Disposable $Process.Result
         $null = $PodeContext.Tasks.Processes.Remove($Process.ID)
     }
 }
@@ -232,11 +248,12 @@ function Invoke-PodeTaskInternal {
                 Value = $Timeout
                 From  = $TimeoutFrom
             }
-            Retry         = @{
+            Retry            = @{
                 Count = 0
                 From  = $null
             }
-            State         = 'Pending'
+            State            = 'Pending'
+            PipelineDisposed = $false
         }
 
         # start the task runspace
@@ -294,6 +311,7 @@ function Restart-PodeTaskInternal {
         $process.EndedTime = $null
 
         # reset the process result
+        Close-PodeDisposable -Disposable $process.Result
         $result = [System.Management.Automation.PSDataCollection[psobject]]::new()
         $process.Result = $result
 
@@ -302,6 +320,7 @@ function Restart-PodeTaskInternal {
         $process.Exception = $null
         $process.Retry.Count++
         $process.Retry.From = $null
+        $process.PipelineDisposed = $false
 
         # start the task runspace
         $scriptblock = Get-PodeTaskScriptBlock
@@ -392,13 +411,15 @@ function Get-PodeTaskScriptBlock {
             $null = Set-PodeTaskProcessOutcome -Process $process -State Completed
         }
         catch {
-            # update the state (first terminal state wins)
+            # update the state (first terminal state wins; only log if we won the outcome or had no process)
+            $recorded = $true
             if ($null -ne $process) {
-                $null = Set-PodeTaskProcessOutcome -Process $process -State Failed -Exception $_
+                $recorded = Set-PodeTaskProcessOutcome -Process $process -State Failed -Exception $_
             }
 
-            # log the error
-            $_ | Write-PodeErrorLog
+            if ($recorded) {
+                $_ | Write-PodeErrorLog
+            }
         }
         finally {
             if ($null -ne $process) {
