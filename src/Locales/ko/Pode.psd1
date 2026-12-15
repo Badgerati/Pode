@@ -353,4 +353,7 @@
     loggingApiMethodHeadersNotHashtableExceptionMessage               = '로그 API 헤더 스크립트블록에서 반환된 헤더가 해시테이블이 아닙니다.'
     nonEmptyScriptBlockRequiredForCustomSerialisationExceptionMessage = '사용자 정의 로그 직렬화 형식에는 비어 있지 않은 ScriptBlock이 필요합니다.'
     nonEmptyScriptBlockRequiredForCustomLogExceptionMessage           = '사용자 정의 로그 형식에는 비어 있지 않은 ScriptBlock이 필요합니다.'
+    oauth2RedirectAllowedHostsRequiredExceptionMessage                = "OAuth2 requires 'RedirectAllowedHosts' to be supplied when using 'RedirectFromRequest'."
+    oauth2RedirectBaseUrlAndFromRequestConflictExceptionMessage       = "OAuth2 cannot use both 'RedirectBaseUrl' and 'RedirectFromRequest' together."
+    oauth2InvalidRedirectBaseUrlExceptionMessage                      = "OAuth2 'RedirectBaseUrl' must be a valid absolute http or https URL: {0}"
 }

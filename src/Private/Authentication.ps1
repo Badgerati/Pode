@@ -275,7 +275,11 @@ function Get-PodeOAuth2RedirectHost {
         }
         elseif (($null -ne $redirectOpts) -and $redirectOpts.FromRequest -and ($null -ne $WebEvent.Request.Url)) {
             $url = $WebEvent.Request.Url
-            if (($null -ne $redirectOpts.AllowedHosts) -and ($redirectOpts.AllowedHosts -icontains $url.Host)) {
+            if (($null -ne $redirectOpts.AllowedHosts) -and (
+                    ($redirectOpts.AllowedHosts -icontains $url.Authority) -or
+                    ($redirectOpts.AllowedHosts -icontains $url.Host) -or
+                    ($redirectOpts.AllowedHosts -icontains $url.DnsSafeHost)
+                )) {
                 $domain = $url.GetLeftPart([System.UriPartial]::Authority)
             }
         }

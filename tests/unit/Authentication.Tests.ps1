@@ -237,5 +237,35 @@ InModuleScope -ModuleName 'Pode' {
             $opts = @{ Redirect = @{ BaseUrl = $null; FromRequest = $true; AllowedHosts = @('app.contoso.com') } }
             Get-PodeOAuth2RedirectHost -RedirectUrl '/oauth2/callback' -Options $opts | Should -Be 'https://localhost:443/oauth2/callback'
         }
+
+        It 'Matches IPv6 hosts both with and without brackets' {
+            $WebEvent.Request.Url = [uri]'https://[::1]:443/login'
+            $optsBare = @{ Redirect = @{ BaseUrl = $null; FromRequest = $true; AllowedHosts = @('::1') } }
+            Get-PodeOAuth2RedirectHost -RedirectUrl '/oauth2/callback' -Options $optsBare | Should -Be 'https://[::1]/oauth2/callback'
+
+            $optsBracketed = @{ Redirect = @{ BaseUrl = $null; FromRequest = $true; AllowedHosts = @('[::1]') } }
+            Get-PodeOAuth2RedirectHost -RedirectUrl '/oauth2/callback' -Options $optsBracketed | Should -Be 'https://[::1]/oauth2/callback'
+        }
+
+        It 'Supports pinning host:port in RedirectAllowedHosts' {
+            $opts = @{ Redirect = @{ BaseUrl = $null; FromRequest = $true; AllowedHosts = @('app.contoso.com:8443') } }
+
+            $WebEvent.Request.Url = [uri]'https://app.contoso.com:8443/login'
+            Get-PodeOAuth2RedirectHost -RedirectUrl '/oauth2/callback' -Options $opts | Should -Be 'https://app.contoso.com:8443/oauth2/callback'
+
+            $WebEvent.Request.Url = [uri]'https://app.contoso.com:9999/login'
+            Get-PodeOAuth2RedirectHost -RedirectUrl '/oauth2/callback' -Options $opts | Should -Be 'https://localhost:443/oauth2/callback'
+        }
+
+        It 'Validates RedirectFromRequest, RedirectAllowedHosts, and RedirectBaseUrl in New-PodeAuthOAuth2Scheme' {
+            { New-PodeAuthOAuth2Scheme -ClientId 'id' -ClientSecret 'sec' -AuthoriseUrl 'https://idp/auth' -TokenUrl 'https://idp/token' -RedirectFromRequest } |
+                Should -Throw -ExpectedMessage $PodeLocale.oauth2RedirectAllowedHostsRequiredExceptionMessage
+
+            { New-PodeAuthOAuth2Scheme -ClientId 'id' -ClientSecret 'sec' -AuthoriseUrl 'https://idp/auth' -TokenUrl 'https://idp/token' -RedirectFromRequest -RedirectAllowedHosts 'app' -RedirectBaseUrl 'https://app.contoso.com' } |
+                Should -Throw -ExpectedMessage $PodeLocale.oauth2RedirectBaseUrlAndFromRequestConflictExceptionMessage
+
+            { New-PodeAuthOAuth2Scheme -ClientId 'id' -ClientSecret 'sec' -AuthoriseUrl 'https://idp/auth' -TokenUrl 'https://idp/token' -RedirectBaseUrl 'ftp://app.contoso.com' } |
+                Should -Throw -ExpectedMessage ($PodeLocale.oauth2InvalidRedirectBaseUrlExceptionMessage -f 'ftp://app.contoso.com')
+        }
     }
 }
