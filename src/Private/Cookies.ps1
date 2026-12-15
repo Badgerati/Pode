@@ -58,13 +58,19 @@ function ConvertTo-PodeCookieString {
         }
 
         if (($null -ne $Cookie.Expires) -and ($Cookie.Expires.Ticks -ne 0)) {
-            $secs = ($Cookie.Expires.Subtract([datetime]::UtcNow)).TotalSeconds
-            if ($secs -lt 0) {
-                $secs = 0
+            $secs = $Cookie.Expires.Subtract([datetime]::UtcNow).TotalSeconds
+            if ($secs -le 0) {
+                $maxAge = 0
+            }
+            elseif ($secs -ge [int]::MaxValue) {
+                $maxAge = [int]::MaxValue
+            }
+            else {
+                $maxAge = [int][Math]::Ceiling($secs)
             }
 
             $null = $builder.Append('; Max-Age=')
-            $null = $builder.Append([int]$secs)
+            $null = $builder.Append($maxAge)
         }
 
         if ($builder.Length -le 1) {
