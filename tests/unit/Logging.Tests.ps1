@@ -137,7 +137,7 @@ InModuleScope -ModuleName 'Pode' {
         }
 
         It 'Skips already-logged and handled exceptions when deduplication is enabled, unless -AllowDuplicate is set' {
-            Set-PodeErrorLogDeduplication
+            Enable-PodeErrorLogDeduplication
             $logType = [Pode.Utilities.Logging.PodeLogErrorType]::new([Pode.Utilities.Logging.PodeLogger]::ERROR_LOG_TYPE_NAME, @('Error'), @('Server'), $false)
             $PodeContext.Server.Logging.Logger.RegisterType($logType)
 
@@ -170,6 +170,39 @@ InModuleScope -ModuleName 'Pode' {
             $handled | Set-PodeErrorHandled
             Write-PodeErrorLog -Exception $handled
             $PodeContext.Server.Logging.Logger.Count | Should -Be 5
+
+            # Disable-PodeErrorLogDeduplication restores logging of marked exceptions
+            Disable-PodeErrorLogDeduplication
+            Write-PodeErrorLog -Exception $handled
+            $PodeContext.Server.Logging.Logger.Count | Should -Be 6
+        }
+
+        It 'Captures the real caller Category instead of PodeHelpers or PodeLogger frames' {
+            $logType = [Pode.Utilities.Logging.PodeLogErrorType]::new([Pode.Utilities.Logging.PodeLogger]::ERROR_LOG_TYPE_NAME, @('Error'), @('Server'), $false)
+            $PodeContext.Server.Logging.Logger.RegisterType($logType)
+
+            # Direct AddException(string, ...) call
+            $PodeContext.Server.Logging.Logger.AddException('direct message', 'ctx-1', [Pode.Utilities.Logging.PodeLogLevel]::Error)
+            $ev1 = $null
+            $PodeContext.Server.Logging.Logger.TryTake([ref]$ev1, [System.Threading.CancellationToken]::None) | Should -BeTrue
+            $ev1.Data.Category | Should -Not -BeNullOrEmpty
+            $ev1.Data.Category | Should -Not -BeLike 'PodeLogger.*'
+            $ev1.Data.Category | Should -Not -BeLike 'PodeHelpers.*'
+
+            # Via PodeHelpers.WriteErrorMessage(...)
+            $prevLogger = [Pode.Utilities.PodeHelpers]::Logger
+            [Pode.Utilities.PodeHelpers]::SetLogger($PodeContext.Server.Logging.Logger)
+            try {
+                [Pode.Utilities.PodeHelpers]::WriteErrorMessage('helper message', [Pode.Utilities.Logging.PodeLogLevel]::Error)
+                $ev2 = $null
+                $PodeContext.Server.Logging.Logger.TryTake([ref]$ev2, [System.Threading.CancellationToken]::None) | Should -BeTrue
+                $ev2.Data.Category | Should -Not -BeNullOrEmpty
+                $ev2.Data.Category | Should -Not -BeLike 'PodeHelpers.*'
+                $ev2.Data.Category | Should -Not -BeLike 'PodeLogger.*'
+            }
+            finally {
+                [Pode.Utilities.PodeHelpers]::SetLogger($prevLogger)
+            }
         }
     }
 

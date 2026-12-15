@@ -178,13 +178,17 @@ namespace Pode.Utilities.Logging
                 if (string.IsNullOrWhiteSpace(category))
                 {
                     var diag = new System.Diagnostics.StackTrace();
-                    if (diag.FrameCount > 3)
+                    foreach (var frame in diag.GetFrames())
                     {
-                        var frame = diag.GetFrame(3);
                         var method = frame.GetMethod();
-                        var className = method.DeclaringType?.Name;
-                        var methodName = method.Name;
-                        category = $"{className}.{methodName}";
+                        var declaringType = method?.DeclaringType;
+                        if (declaringType == null || declaringType == typeof(PodeLogger) || declaringType == typeof(PodeHelpers))
+                        {
+                            continue;
+                        }
+
+                        category = $"{declaringType.Name}.{method.Name}";
+                        break;
                     }
                 }
 

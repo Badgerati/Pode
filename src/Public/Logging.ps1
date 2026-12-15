@@ -1228,32 +1228,44 @@ function Write-PodeErrorLog {
 
 <#
 .SYNOPSIS
-Enables or disables de-duplication for Write-PodeErrorLog.
+Enables de-duplication for Write-PodeErrorLog.
 
 .DESCRIPTION
 When enabled, Write-PodeErrorLog skips exceptions that have already been accepted by an error log type or marked as handled via Set-PodeErrorHandled, unless -AllowDuplicate is supplied.
 
-.PARAMETER Disable
-If supplied, disables error-log de-duplication.
-
 .EXAMPLE
-Set-PodeErrorLogDeduplication
-
-.EXAMPLE
-Set-PodeErrorLogDeduplication -Disable
+Enable-PodeErrorLogDeduplication
 #>
-function Set-PodeErrorLogDeduplication {
+function Enable-PodeErrorLogDeduplication {
     [CmdletBinding()]
-    param(
-        [switch]
-        $Disable
-    )
+    param()
 
     if ($null -eq $PodeContext.Server.Logging.Error) {
         $PodeContext.Server.Logging.Error = @{}
     }
 
-    $PodeContext.Server.Logging.Error.Deduplicate = !$Disable.IsPresent
+    $PodeContext.Server.Logging.Error.Deduplicate = $true
+}
+
+<#
+.SYNOPSIS
+Disables de-duplication for Write-PodeErrorLog.
+
+.DESCRIPTION
+Disables error-log de-duplication so Write-PodeErrorLog logs every exception regardless of PodeErrorHandled or PodeErrorLogged markers.
+
+.EXAMPLE
+Disable-PodeErrorLogDeduplication
+#>
+function Disable-PodeErrorLogDeduplication {
+    [CmdletBinding()]
+    param()
+
+    if ($null -eq $PodeContext.Server.Logging.Error) {
+        $PodeContext.Server.Logging.Error = @{}
+    }
+
+    $PodeContext.Server.Logging.Error.Deduplicate = $false
 }
 
 <#
