@@ -83,5 +83,35 @@ throw 'Broken module failed to load'
 
             { Import-PodeModulesInternal } | Should -Throw -ExpectedMessage '*Broken module failed to load*'
         }
+
+        It 'Handles multi-module PassThru arrays and pre-Start-PodeServer Import-PodeModule -Quiet' {
+            Mock Import-Module {
+                return @(
+                    [pscustomobject]@{ Name = 'ModAlpha' },
+                    [pscustomobject]@{ Name = 'ModBeta' }
+                )
+            }
+
+            # Inside Start-PodeServer ($PodeContext present)
+            $PodeContext = @{
+                Server = @{
+                    Root       = $script:TmpModDir
+                    AutoImport = @{ Modules = @{ Quiet = $false; QuietList = @() } }
+                }
+            }
+
+            Import-PodeModule -Path $script:NoisyPath -Quiet
+            $PodeContext.Server.AutoImport.Modules.QuietList | Should -Contain 'ModAlpha'
+            $PodeContext.Server.AutoImport.Modules.QuietList | Should -Contain 'ModBeta'
+            $PodeContext.Server.AutoImport.Modules.QuietList | Should -Not -Contain 'ModAlpha ModBeta'
+
+            # Before Start-PodeServer ($PodeContext is $null)
+            $script:PendingQuietModules = @()
+            $PodeContext = $null
+            Import-PodeModule -Path $script:NoisyPath -Quiet
+            $script:PendingQuietModules | Should -Contain 'ModAlpha'
+            $script:PendingQuietModules | Should -Contain 'ModBeta'
+            $script:PendingQuietModules = @()
+        }
     }
 }

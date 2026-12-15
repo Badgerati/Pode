@@ -76,6 +76,11 @@ function Import-PodeModulesIntoRunspaceState {
             ($_.Name -inotin @('pode', 'pode.internal')) -and ($_.Name -inotlike 'microsoft.powershell.*')
         } | Select-Object -Unique
 
+    # merge any modules imported with -Quiet before Start-PodeServer
+    if (($null -ne $script:PendingQuietModules) -and ($script:PendingQuietModules.Length -gt 0)) {
+        $PodeContext.Server.AutoImport.Modules.QuietList = @(@($PodeContext.Server.AutoImport.Modules.QuietList) + @($script:PendingQuietModules) | Sort-Object -Unique)
+    }
+
     # load modules into runspaces, if allowed
     foreach ($module in $modulesOrder) {
         # only exported modules? is the module exported?

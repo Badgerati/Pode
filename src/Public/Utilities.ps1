@@ -467,16 +467,23 @@ function Import-PodeModule {
     }
 
     if ($Quiet) {
-        $imported = Import-Module $Path -Force -DisableNameChecking -Scope Global -ErrorAction Stop -PassThru 3>$null 4>$null 5>$null 6>$null
+        $imported = @(Import-Module $Path -Force -DisableNameChecking -Scope Global -ErrorAction Stop -PassThru 3>$null 4>$null 5>$null 6>$null)
+        $modNames = @(foreach ($m in $imported) {
+                if (($null -ne $m) -and ![string]::IsNullOrWhiteSpace($m.Name)) {
+                    $m.Name
+                }
+            })
+
+        if ($modNames.Length -eq 0) {
+            $modNames = @([System.IO.Path]::GetFileNameWithoutExtension($Path))
+        }
+
         if (($null -ne $PodeContext) -and ($null -ne $PodeContext.Server.AutoImport.Modules)) {
-            $modName = if (($null -ne $imported) -and ![string]::IsNullOrWhiteSpace($imported.Name)) {
-                $imported.Name
-            }
-            else {
-                [System.IO.Path]::GetFileNameWithoutExtension($Path)
-            }
-            $PodeContext.Server.AutoImport.Modules.QuietList += @($modName)
+            $PodeContext.Server.AutoImport.Modules.QuietList += $modNames
             $PodeContext.Server.AutoImport.Modules.QuietList = @($PodeContext.Server.AutoImport.Modules.QuietList | Sort-Object -Unique)
+        }
+        else {
+            $script:PendingQuietModules = @(@($script:PendingQuietModules) + $modNames | Sort-Object -Unique)
         }
     }
     else {
