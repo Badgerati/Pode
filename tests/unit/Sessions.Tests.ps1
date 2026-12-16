@@ -203,6 +203,63 @@ InModuleScope -ModuleName 'Pode' {
 
                 Test-PodeSessionDataHash | Should -Be $true
             }
+
+            It 'Returns false after data is modified' {
+                $WebEvent = @{
+                    Session = @{
+                        Data = [hashtable]::Synchronized(@{ Counter = 1 })
+                    }
+                }
+
+                Set-PodeSessionDataHash
+                Test-PodeSessionDataHash | Should -Be $true
+
+                $WebEvent.Session.Data.Counter = 2
+                Test-PodeSessionDataHash | Should -Be $false
+            }
+
+            It 'Handles non-ICollection session data without SyncRoot' {
+                $WebEvent = @{
+                    Session = @{
+                        Data = [pscustomobject]@{ Counter = 42 }
+                    }
+                }
+
+                { Set-PodeSessionDataHash } | Should -Not -Throw
+                Test-PodeSessionDataHash | Should -Be $true
+            }
+
+            It 'Does not throw under concurrent writes to Session.Data' {
+                $shared = [hashtable]::Synchronized(@{ Init = 1 })
+                $ctrl = [hashtable]::Synchronized(@{ Stop = $false })
+                $ps = [powershell]::Create()
+                $null = $ps.AddScript({
+                        param($h, $c)
+                        $i = 0
+                        while (!$c.Stop) {
+                            $h["k$($i % 40)"] = $i
+                            if ($i -gt 40) { $h.Remove("k$(($i - 20) % 40)") }
+                            $i++
+                            if (($i % 50) -eq 0) { $null = [System.Threading.Thread]::Yield() }
+                        }
+                    }).AddArgument($shared).AddArgument($ctrl)
+                $handle = $ps.BeginInvoke()
+
+                try {
+                    $WebEvent = @{ Session = @{ Data = $shared } }
+                    $errors = 0
+                    for ($j = 0; $j -lt 200; $j++) {
+                        try { Set-PodeSessionDataHash }
+                        catch { $errors++ }
+                    }
+                    $errors | Should -Be 0
+                }
+                finally {
+                    $ctrl.Stop = $true
+                    $null = $handle.AsyncWaitHandle.WaitOne(5000)
+                    $ps.Dispose()
+                }
+            }
         }
     }
 

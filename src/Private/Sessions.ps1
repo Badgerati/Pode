@@ -136,17 +136,39 @@ function Revoke-PodeSession {
     Remove-PodeSessionInternal
 }
 
+function Get-PodeSessionDataHash {
+    if (($null -eq $WebEvent.Session.Data) -or ($WebEvent.Session.Data.Count -eq 0)) {
+        $WebEvent.Session.Data = [hashtable]::Synchronized(@{})
+    }
+
+    # Every concurrent request on the same session shares this one Data hashtable. Synchronized()
+    # only guards individual operations, not enumeration, and ConvertTo-Json enumerates - so a write
+    # from another request mid-serialisation throws "Collection was modified; enumeration operation
+    # may not execute". .NET requires the caller to hold SyncRoot for the whole enumeration.
+    $data = $WebEvent.Session.Data
+    if ($null -ne $data.SyncRoot) {
+        [System.Threading.Monitor]::Enter($data.SyncRoot)
+        try {
+            $json = ConvertTo-Json -InputObject $data -Depth 10 -Compress
+        }
+        finally {
+            [System.Threading.Monitor]::Exit($data.SyncRoot)
+        }
+    }
+    else {
+        $json = ConvertTo-Json -InputObject $data -Depth 10 -Compress
+    }
+
+    return (Invoke-PodeSHA256Hash -Value $json)
+}
+
 function Set-PodeSessionDataHash {
     if ($null -eq $WebEvent.Session) {
         # No session available to calculate data hash
         throw ($PodeLocale.noSessionToCalculateDataHashExceptionMessage)
     }
 
-    if (($null -eq $WebEvent.Session.Data) -or ($WebEvent.Session.Data.Count -eq 0)) {
-        $WebEvent.Session.Data = [hashtable]::Synchronized(@{})
-    }
-
-    $WebEvent.Session.DataHash = Invoke-PodeSHA256Hash -Value (ConvertTo-Json -InputObject $WebEvent.Session.Data -Depth 10 -Compress)
+    $WebEvent.Session.DataHash = Get-PodeSessionDataHash
 }
 
 function Test-PodeSessionDataHash {
@@ -158,12 +180,7 @@ function Test-PodeSessionDataHash {
         return $false
     }
 
-    if (($null -eq $WebEvent.Session.Data) -or ($WebEvent.Session.Data.Count -eq 0)) {
-        $WebEvent.Session.Data = [hashtable]::Synchronized(@{})
-    }
-
-    $hash = Invoke-PodeSHA256Hash -Value (ConvertTo-Json -InputObject $WebEvent.Session.Data -Depth 10 -Compress)
-    return $WebEvent.Session.DataHash -eq $hash
+    return ($WebEvent.Session.DataHash -eq (Get-PodeSessionDataHash))
 }
 
 function Save-PodeSessionInternal {
