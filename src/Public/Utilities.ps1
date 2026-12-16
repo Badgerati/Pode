@@ -399,6 +399,9 @@ The name of a globally installed Module, or one within the ps_modules directory,
 .PARAMETER Path
 The path, literal or relative, to a Module to import.
 
+.PARAMETER Quiet
+If supplied, suppresses non-error output streams (Warning, Verbose, Debug, Information) when importing the module in the main scope and in worker runspaces.
+
 .EXAMPLE
 Import-PodeModule -Name IISManager
 
@@ -414,7 +417,10 @@ function Import-PodeModule {
 
         [Parameter(Mandatory = $true, ParameterSetName = 'Path')]
         [string]
-        $Path
+        $Path,
+
+        [switch]
+        $Quiet
     )
 
     # script root path
@@ -440,7 +446,7 @@ function Import-PodeModule {
             $paths = Get-PodeWildcardFile -Path $Path -RootPath $rootPath -Wildcard '*.ps*1'
             if (!(Test-PodeIsEmpty $paths)) {
                 foreach ($_path in $paths) {
-                    Import-PodeModule -Path $_path
+                    Import-PodeModule -Path $_path -Quiet:$Quiet
                 }
 
                 return
@@ -460,7 +466,29 @@ function Import-PodeModule {
         throw ($PodeLocale.modulePathDoesNotExistExceptionMessage -f (Protect-PodeValue -Value $Path -Default $Name))
     }
 
-    $null = Import-Module $Path -Force -DisableNameChecking -Scope Global -ErrorAction Stop
+    if ($Quiet) {
+        $imported = @(Import-Module $Path -Force -DisableNameChecking -Scope Global -ErrorAction Stop -PassThru 3>$null 4>$null 5>$null 6>$null)
+        $modNames = @(foreach ($m in $imported) {
+                if (($null -ne $m) -and ![string]::IsNullOrWhiteSpace($m.Name)) {
+                    $m.Name
+                }
+            })
+
+        if ($modNames.Length -eq 0) {
+            $modNames = @([System.IO.Path]::GetFileNameWithoutExtension($Path))
+        }
+
+        if (($null -ne $PodeContext) -and ($null -ne $PodeContext.Server.AutoImport.Modules)) {
+            $PodeContext.Server.AutoImport.Modules.QuietList += $modNames
+            $PodeContext.Server.AutoImport.Modules.QuietList = @($PodeContext.Server.AutoImport.Modules.QuietList | Sort-Object -Unique)
+        }
+        else {
+            $script:PendingQuietModules = @(@($script:PendingQuietModules) + $modNames | Sort-Object -Unique)
+        }
+    }
+    else {
+        $null = Import-Module $Path -Force -DisableNameChecking -Scope Global -ErrorAction Stop
+    }
 }
 
 <#
