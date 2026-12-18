@@ -353,4 +353,7 @@
     loggingApiMethodHeadersNotHashtableExceptionMessage               = "Les en-têtes renvoyés par le scriptblock des en-têtes de l'API de journalisation ne sont pas une table de hachage."
     nonEmptyScriptBlockRequiredForCustomSerialisationExceptionMessage = 'Un ScriptBlock non vide est requis pour le format de sérialisation de journalisation personnalisé.'
     nonEmptyScriptBlockRequiredForCustomLogExceptionMessage           = 'Un ScriptBlock non vide est requis pour le format de journalisation personnalisé.'
+    oauth2RedirectAllowedHostsRequiredExceptionMessage                = "OAuth2 requires 'RedirectAllowedHosts' to be supplied when using 'RedirectFromRequest'."
+    oauth2RedirectBaseUrlAndFromRequestConflictExceptionMessage       = "OAuth2 cannot use both 'RedirectBaseUrl' and 'RedirectFromRequest' together."
+    oauth2InvalidRedirectBaseUrlExceptionMessage                      = "OAuth2 'RedirectBaseUrl' must be a valid absolute http or https URL: {0}"
 }
