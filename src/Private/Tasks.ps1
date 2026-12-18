@@ -17,8 +17,17 @@ function Start-PodeTaskHousekeeper {
             # get the current time
             $now = [datetime]::UtcNow
 
+            # snapshot keys under SyncRoot before enumerating
+            [System.Threading.Monitor]::Enter($PodeContext.Tasks.Processes.SyncRoot)
+            try {
+                $keys = @($PodeContext.Tasks.Processes.Keys)
+            }
+            finally {
+                [System.Threading.Monitor]::Exit($PodeContext.Tasks.Processes.SyncRoot)
+            }
+
             # loop through each process
-            foreach ($key in $PodeContext.Tasks.Processes.Keys.Clone()) {
+            foreach ($key in $keys) {
                 try {
                     # get the process
                     $process = $PodeContext.Tasks.Processes[$key]

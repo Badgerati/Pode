@@ -625,7 +625,13 @@ function Get-PodeTaskProcess {
         $State = 'All'
     )
 
-    $processes = $PodeContext.Tasks.Processes.Values
+    [System.Threading.Monitor]::Enter($PodeContext.Tasks.Processes.SyncRoot)
+    try {
+        $processes = @($PodeContext.Tasks.Processes.Values)
+    }
+    finally {
+        [System.Threading.Monitor]::Exit($PodeContext.Tasks.Processes.SyncRoot)
+    }
 
     # filter processes by name
     if (($null -ne $Name) -and ($Name.Length -gt 0)) {

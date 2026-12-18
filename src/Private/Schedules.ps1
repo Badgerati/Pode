@@ -26,7 +26,16 @@ function Start-PodeScheduleRunspace {
 
             $now = [datetime]::UtcNow
 
-            foreach ($key in $PodeContext.Schedules.Processes.Keys.Clone()) {
+            # snapshot keys under SyncRoot before enumerating
+            [System.Threading.Monitor]::Enter($PodeContext.Schedules.Processes.SyncRoot)
+            try {
+                $keys = @($PodeContext.Schedules.Processes.Keys)
+            }
+            finally {
+                [System.Threading.Monitor]::Exit($PodeContext.Schedules.Processes.SyncRoot)
+            }
+
+            foreach ($key in $keys) {
                 try {
                     $process = $PodeContext.Schedules.Processes[$key]
                     if ($null -eq $process) {
