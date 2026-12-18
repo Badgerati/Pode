@@ -353,4 +353,7 @@
     loggingApiMethodHeadersNotHashtableExceptionMessage               = 'De headers die worden geretourneerd door het logging API headers scriptblock zijn geen hashtable.'
     nonEmptyScriptBlockRequiredForCustomSerialisationExceptionMessage = 'Een niet-leeg ScriptBlock is vereist voor het aangepaste logging serialisatieformaat.'
     nonEmptyScriptBlockRequiredForCustomLogExceptionMessage           = 'Een niet-leeg ScriptBlock is vereist voor het aangepaste logformaat.'
+    oauth2RedirectAllowedHostsRequiredExceptionMessage                = "OAuth2 requires 'RedirectAllowedHosts' to be supplied when using 'RedirectFromRequest'."
+    oauth2RedirectBaseUrlAndFromRequestConflictExceptionMessage       = "OAuth2 cannot use both 'RedirectBaseUrl' and 'RedirectFromRequest' together."
+    oauth2InvalidRedirectBaseUrlExceptionMessage                      = "OAuth2 'RedirectBaseUrl' must be a valid absolute http or https URL: {0}"
 }
