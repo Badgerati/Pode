@@ -13,6 +13,8 @@ namespace Pode.Utilities.Logging
     {
         public const string REQUEST_LOG_TYPE_NAME = "__pode_log_requests__";
         public const string ERROR_LOG_TYPE_NAME = "__pode_log_errors__";
+        public const string ERROR_HANDLED_KEY = "PodeErrorHandled";
+        public const string ERROR_LOGGED_KEY = "PodeErrorLogged";
 
         private readonly PodeLogQueue<IPodeLogEvent> Queue;
 
@@ -100,28 +102,43 @@ namespace Pode.Utilities.Logging
 
         public void AddException(Exception exception, string contextId, PodeLogLevel level, Hashtable metadata = null, List<Hashtable> overrides = null, int threadId = 0)
         {
+            TryAddException(exception, contextId, level, metadata, overrides, threadId);
+        }
+
+        public void AddException(string message, string contextId, PodeLogLevel level, PodeRequestExceptionKind kind = PodeRequestExceptionKind.Server, Hashtable metadata = null, List<Hashtable> overrides = null, int threadId = 0)
+        {
+            TryAddException(message, contextId, level, kind, metadata, overrides, threadId);
+        }
+
+        public void AddException(string category, string message, string stackTrace, string contextId, PodeLogLevel level, PodeRequestExceptionKind kind = PodeRequestExceptionKind.Server, Hashtable metadata = null, List<Hashtable> overrides = null, int threadId = 0)
+        {
+            TryAddException(category, message, stackTrace, contextId, level, kind, metadata, overrides, threadId);
+        }
+
+        public bool TryAddException(Exception exception, string contextId, PodeLogLevel level, Hashtable metadata = null, List<Hashtable> overrides = null, int threadId = 0)
+        {
             if (exception == null)
             {
-                return;
+                return false;
             }
 
             var kind = exception is PodeRequestException podeRequestException
                 ? podeRequestException.Kind
                 : PodeRequestExceptionKind.Server;
 
-            AddException(exception.Source, exception.Message, exception.StackTrace, contextId, level, kind, metadata, overrides, threadId);
+            return TryAddException(exception.Source, exception.Message, exception.StackTrace, contextId, level, kind, metadata, overrides, threadId);
         }
 
-        public void AddException(string message, string contextId, PodeLogLevel level, PodeRequestExceptionKind kind = PodeRequestExceptionKind.Server, Hashtable metadata = null, List<Hashtable> overrides = null, int threadId = 0)
+        public bool TryAddException(string message, string contextId, PodeLogLevel level, PodeRequestExceptionKind kind = PodeRequestExceptionKind.Server, Hashtable metadata = null, List<Hashtable> overrides = null, int threadId = 0)
         {
-            AddException(string.Empty, message, string.Empty, contextId, level, kind, metadata, overrides, threadId);
+            return TryAddException(string.Empty, message, string.Empty, contextId, level, kind, metadata, overrides, threadId);
         }
 
-        public void AddException(string category, string message, string stackTrace, string contextId, PodeLogLevel level, PodeRequestExceptionKind kind = PodeRequestExceptionKind.Server, Hashtable metadata = null, List<Hashtable> overrides = null, int threadId = 0)
+        public bool TryAddException(string category, string message, string stackTrace, string contextId, PodeLogLevel level, PodeRequestExceptionKind kind = PodeRequestExceptionKind.Server, Hashtable metadata = null, List<Hashtable> overrides = null, int threadId = 0)
         {
             if (IsDisposed || !IsEnabled || !IsErrorLoggingEnabled)
             {
-                return;
+                return false;
             }
 
             // default "<none>" values where not set
@@ -134,6 +151,7 @@ namespace Pode.Utilities.Logging
 
             // timestamp (will be converted to UTC by the log type if required)
             var timestamp = DateTime.Now;
+            var accepted = false;
 
             // loop through all registered error log types, and queue exception for each
             foreach (var logTypeName in ErrorLogTypeNames)
@@ -160,13 +178,17 @@ namespace Pode.Utilities.Logging
                 if (string.IsNullOrWhiteSpace(category))
                 {
                     var diag = new System.Diagnostics.StackTrace();
-                    if (diag.FrameCount > 3)
+                    foreach (var frame in diag.GetFrames())
                     {
-                        var frame = diag.GetFrame(3);
                         var method = frame.GetMethod();
-                        var className = method.DeclaringType?.Name;
-                        var methodName = method.Name;
-                        category = $"{className}.{methodName}";
+                        var declaringType = method?.DeclaringType;
+                        if (declaringType == null || declaringType == typeof(PodeLogger) || declaringType == typeof(PodeHelpers))
+                        {
+                            continue;
+                        }
+
+                        category = $"{declaringType.Name}.{method.Name}";
+                        break;
                     }
                 }
 
@@ -186,7 +208,10 @@ namespace Pode.Utilities.Logging
 
                 // add the log event to the queue
                 Queue.Add(new PodeLogEvent(logType, level, item, metadata, overrides));
+                accepted = true;
             }
+
+            return accepted;
         }
 
         public bool TryTake(out IPodeLogEvent logEvent, CancellationToken cancellationToken)
