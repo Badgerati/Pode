@@ -486,6 +486,12 @@ The Client Secret from registering a new app (this is optional when using PKCE).
 .PARAMETER RedirectUrl
 An optional OAuth2 Redirect URL (default: <host>/oauth2/callback)
 
+.PARAMETER RedirectBaseUrl
+An optional base origin URL (e.g. 'https://app.contoso.com') to prepend to a relative RedirectUrl instead of using the default endpoint.
+
+.PARAMETER RedirectAllowedHosts
+An optional list of allowed request hostnames or IP addresses (without port, or 'host:port' to pin a specific port) when -RedirectFromRequest is enabled.
+
 .PARAMETER InnerScheme
 An optional authentication Scheme (from New-PodeAuthOAuth2Scheme) that will be called prior to this Scheme.
 
@@ -494,6 +500,9 @@ An array of ScriptBlocks for optional Middleware to run before the Scheme's scri
 
 .PARAMETER UsePKCE
 If supplied, OAuth2 authentication will use PKCE code verifiers.
+
+.PARAMETER RedirectFromRequest
+If supplied, builds a relative RedirectUrl from the incoming request's origin when its host is listed in -RedirectAllowedHosts.
 
 .EXAMPLE
 New-PodeAuthAzureADScheme -Tenant 123-456-678 -ClientId some_id -ClientSecret 1234.abc
@@ -522,6 +531,14 @@ function New-PodeAuthAzureADScheme {
         [string]
         $RedirectUrl,
 
+        [Parameter()]
+        [string]
+        $RedirectBaseUrl,
+
+        [Parameter()]
+        [string[]]
+        $RedirectAllowedHosts,
+
         [Parameter(ValueFromPipeline = $true)]
         [hashtable]
         $InnerScheme,
@@ -531,7 +548,10 @@ function New-PodeAuthAzureADScheme {
         $Middleware,
 
         [switch]
-        $UsePKCE
+        $UsePKCE,
+
+        [switch]
+        $RedirectFromRequest
     )
 
     begin {
@@ -554,6 +574,9 @@ function New-PodeAuthAzureADScheme {
             -TokenUrl "https://login.microsoftonline.com/$($Tenant)/oauth2/v2.0/token" `
             -UserUrl 'https://graph.microsoft.com/oidc/userinfo' `
             -RedirectUrl $RedirectUrl `
+            -RedirectBaseUrl $RedirectBaseUrl `
+            -RedirectAllowedHosts $RedirectAllowedHosts `
+            -RedirectFromRequest:$RedirectFromRequest `
             -InnerScheme $InnerScheme `
             -Middleware $Middleware `
             -UsePKCE:$UsePKCE
@@ -576,11 +599,20 @@ The Client Secret from registering a new app (this is optional when using PKCE).
 .PARAMETER RedirectUrl
 An optional OAuth2 Redirect URL (default: <host>/oauth2/callback)
 
+.PARAMETER RedirectBaseUrl
+An optional base origin URL (e.g. 'https://app.contoso.com') to prepend to a relative RedirectUrl instead of using the default endpoint.
+
+.PARAMETER RedirectAllowedHosts
+An optional list of allowed request hostnames or IP addresses (without port, or 'host:port' to pin a specific port) when -RedirectFromRequest is enabled.
+
 .PARAMETER Middleware
 An array of ScriptBlocks for optional Middleware to run before the Scheme's scriptblock.
 
 .PARAMETER UsePKCE
 If supplied, OAuth2 authentication will use PKCE code verifiers.
+
+.PARAMETER RedirectFromRequest
+If supplied, builds a relative RedirectUrl from the incoming request's origin when its host is listed in -RedirectAllowedHosts.
 
 .EXAMPLE
 New-PodeAuthTwitterScheme -ClientId some_id -ClientSecret 1234.abc
@@ -605,11 +637,22 @@ function New-PodeAuthTwitterScheme {
         $RedirectUrl,
 
         [Parameter()]
+        [string]
+        $RedirectBaseUrl,
+
+        [Parameter()]
+        [string[]]
+        $RedirectAllowedHosts,
+
+        [Parameter()]
         [object[]]
         $Middleware,
 
         [switch]
-        $UsePKCE
+        $UsePKCE,
+
+        [switch]
+        $RedirectFromRequest
     )
 
     return New-PodeAuthOAuth2Scheme `
@@ -620,6 +663,9 @@ function New-PodeAuthTwitterScheme {
         -UserUrl 'https://api.x.com/2/users/me' `
         -UserUrlMethod 'Get' `
         -RedirectUrl $RedirectUrl `
+        -RedirectBaseUrl $RedirectBaseUrl `
+        -RedirectAllowedHosts $RedirectAllowedHosts `
+        -RedirectFromRequest:$RedirectFromRequest `
         -Middleware $Middleware `
         -Scope 'tweet.read', 'users.read' `
         -UsePKCE:$UsePKCE
@@ -2374,6 +2420,12 @@ The Client Secret from registering a new app (this is optional when using PKCE).
 .PARAMETER RedirectUrl
 An optional OAuth2 Redirect URL (Default: <host>/oauth2/callback)
 
+.PARAMETER RedirectBaseUrl
+An optional base origin URL (e.g. 'https://app.contoso.com') to prepend to a relative RedirectUrl instead of using the default endpoint.
+
+.PARAMETER RedirectAllowedHosts
+An optional list of allowed request hostnames or IP addresses (without port, or 'host:port' to pin a specific port) when -RedirectFromRequest is enabled.
+
 .PARAMETER InnerScheme
 An optional authentication Scheme (such as New-PodeAuthFormScheme) that will be called prior to this Scheme.
 
@@ -2382,6 +2434,9 @@ An array of ScriptBlocks for optional Middleware to run before the Scheme's scri
 
 .PARAMETER UsePKCE
 If supplied, OAuth2 authentication will use PKCE code verifiers.
+
+.PARAMETER RedirectFromRequest
+If supplied, builds a relative RedirectUrl from the incoming request's origin when its host is listed in -RedirectAllowedHosts.
 
 .EXAMPLE
 ConvertFrom-PodeOIDCDiscovery -Url 'https://accounts.google.com/.well-known/openid-configuration' -ClientId some_id -UsePKCE
@@ -2412,6 +2467,14 @@ function ConvertFrom-PodeOIDCDiscovery {
         [string]
         $RedirectUrl,
 
+        [Parameter()]
+        [string]
+        $RedirectBaseUrl,
+
+        [Parameter()]
+        [string[]]
+        $RedirectAllowedHosts,
+
         [Parameter(ValueFromPipeline = $true)]
         [hashtable]
         $InnerScheme,
@@ -2421,7 +2484,10 @@ function ConvertFrom-PodeOIDCDiscovery {
         $Middleware,
 
         [switch]
-        $UsePKCE
+        $UsePKCE,
+
+        [switch]
+        $RedirectFromRequest
     )
 
     begin {
@@ -2480,6 +2546,9 @@ function ConvertFrom-PodeOIDCDiscovery {
             -TokenUrl $config.token_endpoint `
             -UserUrl $config.userinfo_endpoint `
             -RedirectUrl $RedirectUrl `
+            -RedirectBaseUrl $RedirectBaseUrl `
+            -RedirectAllowedHosts $RedirectAllowedHosts `
+            -RedirectFromRequest:$RedirectFromRequest `
             -Scope $scopes `
             -InnerScheme $InnerScheme `
             -Middleware $Middleware `
@@ -3417,6 +3486,12 @@ This is optional when using PKCE.
 .PARAMETER RedirectUrl
 An optional Redirect URL (Default: <host>/oauth2/callback)
 
+.PARAMETER RedirectBaseUrl
+An optional base origin URL (e.g. 'https://app.contoso.com') to prepend to a relative RedirectUrl instead of using the default endpoint.
+
+.PARAMETER RedirectAllowedHosts
+An optional list of allowed request hostnames or IP addresses (without port, or 'host:port' to pin a specific port) when -RedirectFromRequest is enabled.
+
 .PARAMETER AuthoriseUrl
 The Authorise URL to authenticate a user and obtain an Authorisation Code.
 This is optional if you're using an InnerScheme, such as Basic/Form authentication, which will use the Password Grant Type instead.
@@ -3448,6 +3523,9 @@ An optional Authentication Scheme (such as New-PodeAuthBasicScheme) that will be
 .PARAMETER UsePKCE
 Indicates whether to use PKCE (Proof Key for Code Exchange) during the OAuth2 authentication process.
 
+.PARAMETER RedirectFromRequest
+If supplied, builds a relative RedirectUrl from the incoming request's origin when its host is listed in -RedirectAllowedHosts.
+
 .EXAMPLE
 $scheme = New-PodeAuthOAuth2Scheme -ClientId 'my_client_id' -ClientSecret 'my_client_secret' -AuthoriseUrl 'https://example.com/oauth2/authorize' -TokenUrl 'https://example.com/oauth2/token' -UserUrl 'https://example.com/oauth2/userinfo'
 
@@ -3475,6 +3553,14 @@ function New-PodeAuthOAuth2Scheme {
         [Parameter()]
         [string]
         $RedirectUrl,
+
+        [Parameter()]
+        [string]
+        $RedirectBaseUrl,
+
+        [Parameter()]
+        [string[]]
+        $RedirectAllowedHosts,
 
         [Parameter()]
         [string]
@@ -3516,7 +3602,10 @@ function New-PodeAuthOAuth2Scheme {
         $InnerScheme,
 
         [switch]
-        $UsePKCE
+        $UsePKCE,
+
+        [switch]
+        $RedirectFromRequest
     )
 
     begin {
@@ -3552,6 +3641,32 @@ function New-PodeAuthOAuth2Scheme {
             throw ($PodeLocale.oauth2ClientSecretRequiredExceptionMessage)
         }
 
+        if ($RedirectFromRequest -and ![string]::IsNullOrWhiteSpace($RedirectBaseUrl)) {
+            # OAuth2 cannot use both RedirectBaseUrl and RedirectFromRequest together
+            throw ($PodeLocale.oauth2RedirectBaseUrlAndFromRequestConflictExceptionMessage)
+        }
+
+        if ($RedirectFromRequest) {
+            $RedirectAllowedHosts = @(foreach ($h in @($RedirectAllowedHosts)) {
+                    if (![string]::IsNullOrWhiteSpace($h)) {
+                        $h.Trim()
+                    }
+                })
+
+            if ($RedirectAllowedHosts.Length -eq 0) {
+                # OAuth2 requires RedirectAllowedHosts when using RedirectFromRequest
+                throw ($PodeLocale.oauth2RedirectAllowedHostsRequiredExceptionMessage)
+            }
+        }
+
+        if (![string]::IsNullOrWhiteSpace($RedirectBaseUrl)) {
+            $parsedBaseUrl = $null
+            if (![uri]::TryCreate($RedirectBaseUrl, [System.UriKind]::Absolute, [ref]$parsedBaseUrl) -or ($parsedBaseUrl.Scheme -inotin @('http', 'https'))) {
+                # OAuth2 RedirectBaseUrl must be a valid absolute http or https URL
+                throw ($PodeLocale.oauth2InvalidRedirectBaseUrlExceptionMessage -f $RedirectBaseUrl)
+            }
+        }
+
         return @{
             Name          = 'OAuth2'
             Realm         = $Realm
@@ -3584,6 +3699,11 @@ function New-PodeAuthOAuth2Scheme {
                         Url    = $UserUrl
                         Method = $UserUrlMethod
                     }
+                }
+                Redirect    = @{
+                    BaseUrl      = $RedirectBaseUrl
+                    FromRequest  = $RedirectFromRequest.IsPresent
+                    AllowedHosts = $RedirectAllowedHosts
                 }
             }
         }

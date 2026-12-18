@@ -266,6 +266,9 @@ function Restart-PodeInternalServer {
         $PodeContext.Server.Logging.Methods.Clear()
         $PodeContext.Server.Logging.Types.Clear()
         $PodeContext.Server.Logging.Logger.Reset()
+        if ($null -ne $PodeContext.Server.Logging.Error) {
+            $PodeContext.Server.Logging.Error.Deduplicate = $false
+        }
 
         # clear client connections
         $PodeContext.Server.Signals.BroadcastLevel.Clear()
