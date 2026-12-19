@@ -9,7 +9,7 @@
     "@stoplight/elements": "9.0.30",
     "bootstrap": "5.3.9",
     "openapi-explorer": "2.4.838",
-    "rapidoc": "14.2.0",
+    "rapidoc": "15.0.0",
     "rapipdf": "3.0.1",
     "redoc": "3.4.1",
     "swagger-editor-dist": "4.14.8",
