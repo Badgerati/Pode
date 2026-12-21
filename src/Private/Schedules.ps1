@@ -134,67 +134,8 @@ function Close-PodeScheduleInternal {
         return
     }
 
-    $pipeline = $Process.Runspace.Pipeline
-    $handler = $Process.Runspace.Handler
-
-    if (($null -ne $pipeline) -and !$Process.PipelineDisposed) {
-        $ended = Test-PodePipelineEnded -Pipeline $pipeline -Handler $handler
-
-        if (!$ended) {
-            $shouldStop = $false
-            [System.Threading.Monitor]::Enter($Process)
-            try {
-                if (!$Process.PipelineDisposed -and !$Process.StopRequested) {
-                    $Process.StopRequested = $true
-                    $shouldStop = $true
-                }
-            }
-            finally {
-                [System.Threading.Monitor]::Exit($Process)
-            }
-
-            if ($shouldStop) {
-                try {
-                    if ($pipeline.InvocationStateInfo.State -eq 'Running') {
-                        $null = $pipeline.BeginStop($null, $null)
-                    }
-                }
-                catch {
-                    # already stopping, completed or disposed
-                    $null = $_
-                }
-            }
-
-            $ended = Test-PodePipelineEnded -Pipeline $pipeline -Handler $handler
-
-            if (!$ended) {
-                [System.Threading.Monitor]::Enter($Process)
-                try {
-                    $Process.RemoveRequested = $true
-                }
-                finally {
-                    [System.Threading.Monitor]::Exit($Process)
-                }
-
-                return
-            }
-        }
-
-        $shouldDispose = $false
-        [System.Threading.Monitor]::Enter($Process)
-        try {
-            if (!$Process.PipelineDisposed) {
-                $Process.PipelineDisposed = $true
-                $shouldDispose = $true
-            }
-        }
-        finally {
-            [System.Threading.Monitor]::Exit($Process)
-        }
-
-        if ($shouldDispose) {
-            Close-PodeDisposable -Disposable $pipeline
-        }
+    if (!(Close-PodeRunspacePipeline -Process $Process)) {
+        return
     }
 
     $null = $PodeContext.Schedules.Processes.Remove($Process.ID)

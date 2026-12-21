@@ -37,6 +37,12 @@ function Start-PodeTaskHousekeeper {
                         continue
                     }
 
+                    # finish a restart requested while the previous pipeline was still stopping
+                    if ($process.RestartRequested) {
+                        $null = Restart-PodeTaskInternal -ProcessId $process.ID
+                        continue
+                    }
+
                     # get the task
                     $task = $PodeContext.Tasks.Items[$process.Task]
 
@@ -98,31 +104,6 @@ function Start-PodeTaskHousekeeper {
     }
 }
 
-function Test-PodePipelineEnded {
-    param(
-        [Parameter()]
-        $Pipeline,
-
-        [Parameter()]
-        $Handler
-    )
-
-    if (($null -ne $Handler) -and [bool]$Handler.IsCompleted) {
-        return $true
-    }
-
-    if ($null -eq $Pipeline) {
-        return $true
-    }
-
-    try {
-        return ($Pipeline.InvocationStateInfo.State -iin 'Completed', 'Failed', 'Stopped', 'Disconnected', 'NotStarted')
-    }
-    catch [System.ObjectDisposedException] {
-        return $true
-    }
-}
-
 function Close-PodeTaskInternal {
     [CmdletBinding()]
     [OutputType([bool])]
@@ -140,82 +121,79 @@ function Close-PodeTaskInternal {
 
     # return if no process
     if ($null -eq $Process) {
+        if ($PassThru) {
+            return $false
+        }
+
         return
     }
 
-    $pipeline = $Process.Runspace.Pipeline
-    $handler = $Process.Runspace.Handler
-
-    if (($null -ne $pipeline) -and !$Process.PipelineDisposed) {
-        # check whether the pipeline has already ended before requesting a stop,
-        # so completed processes reaped after retention aren't stamped StopRequested
-        $ended = Test-PodePipelineEnded -Pipeline $pipeline -Handler $handler
-
-        if (!$ended) {
-            $shouldStop = $false
-            [System.Threading.Monitor]::Enter($Process)
-            try {
-                if (!$Process.PipelineDisposed -and !$Process.StopRequested) {
-                    $Process.StopRequested = $true
-                    $shouldStop = $true
-                }
-            }
-            finally {
-                [System.Threading.Monitor]::Exit($Process)
-            }
-
-            if ($shouldStop) {
-                try {
-                    if ($pipeline.InvocationStateInfo.State -eq 'Running') {
-                        $null = $pipeline.BeginStop($null, $null)
-                    }
-                }
-                catch {
-                    # already stopping, completed or disposed
-                    $null = $_
-                }
-            }
-
-            $ended = Test-PodePipelineEnded -Pipeline $pipeline -Handler $handler
-
-            if (!$ended) {
-                if (!$Keep) {
-                    [System.Threading.Monitor]::Enter($Process)
-                    try {
-                        $Process.RemoveRequested = $true
-                    }
-                    finally {
-                        [System.Threading.Monitor]::Exit($Process)
-                    }
-                }
-
-                if ($PassThru) {
-                    return $false
-                }
-
-                return
-            }
-        }
-
-        $shouldDispose = $false
+    # if a restart is currently swapping the pipeline, defer removal to the housekeeper
+    if (!$Keep) {
+        $isRestarting = $false
         [System.Threading.Monitor]::Enter($Process)
         try {
-            if (!$Process.PipelineDisposed) {
-                $Process.PipelineDisposed = $true
-                $shouldDispose = $true
+            if ($Process.Restarting) {
+                $Process.RemoveRequested = $true
+                $Process.RestartRequested = $false
+                $isRestarting = $true
             }
         }
         finally {
             [System.Threading.Monitor]::Exit($Process)
         }
 
-        if ($shouldDispose) {
-            Close-PodeDisposable -Disposable $pipeline
+        if ($isRestarting) {
+            if ($PassThru) {
+                return $false
+            }
+
+            return
         }
+    }
+
+    # stop and dispose the pipeline without blocking; defer cleanup if it has not ended yet
+    if (!(Close-PodeRunspacePipeline -Process $Process -Keep:$Keep)) {
+        if (!$Keep) {
+            [System.Threading.Monitor]::Enter($Process)
+            try {
+                $Process.RestartRequested = $false
+            }
+            finally {
+                [System.Threading.Monitor]::Exit($Process)
+            }
+        }
+
+        if ($PassThru) {
+            return $false
+        }
+
+        return
     }
 
     # remove the process and dispose its result collection
     if (!$Keep) {
+        $shouldRemove = $false
+        [System.Threading.Monitor]::Enter($Process)
+        try {
+            $Process.RemoveRequested = $true
+            $Process.RestartRequested = $false
+            if (!$Process.Restarting) {
+                $shouldRemove = $true
+            }
+        }
+        finally {
+            [System.Threading.Monitor]::Exit($Process)
+        }
+
+        if (!$shouldRemove) {
+            if ($PassThru) {
+                return $false
+            }
+
+            return
+        }
+
         Close-PodeDisposable -Disposable $Process.Result
         $null = $PodeContext.Tasks.Processes.Remove($Process.ID)
     }
@@ -297,6 +275,7 @@ function Invoke-PodeTaskInternal {
             PipelineDisposed = $false
             StopRequested    = $false
             RemoveRequested  = $false
+            RestartRequested = $false
             Restarting       = $false
         }
 
@@ -334,6 +313,10 @@ function Restart-PodeTaskInternal {
         [System.Threading.Monitor]::Enter($process)
         try {
             if (($process.State -ine 'Failed') -or $process.Restarting -or $process.RemoveRequested) {
+                if (($process.State -ine 'Failed') -or $process.RemoveRequested) {
+                    $process.RestartRequested = $false
+                }
+
                 return
             }
 
@@ -354,18 +337,34 @@ function Restart-PodeTaskInternal {
         # get the task
         $task = $PodeContext.Tasks.Items[$process.Task]
 
-        # return if we have hit the max retries
-        if ($process.Retry.Count -ge $task.Retry.Max) {
+        # return if the task no longer exists or we have hit the max retries
+        if (($null -eq $task) -or ($process.Retry.Count -ge $task.Retry.Max)) {
+            [System.Threading.Monitor]::Enter($process)
+            try {
+                $process.RestartRequested = $false
+            }
+            finally {
+                [System.Threading.Monitor]::Exit($process)
+            }
+
             return
         }
 
-        # only restart once the old pipeline has actually ended; otherwise defer to next housekeeper pass
+        # only restart once the old pipeline has actually ended; otherwise mark RestartRequested
+        # so the housekeeper completes the restart on a subsequent pass (including manual restarts)
         if (!(Close-PodeTaskInternal -Process $process -Keep -PassThru)) {
+            [System.Threading.Monitor]::Enter($process)
+            try {
+                if (!$process.RemoveRequested) {
+                    $process.RestartRequested = $true
+                }
+            }
+            finally {
+                [System.Threading.Monitor]::Exit($process)
+            }
+
             return
         }
-
-        # dispose old result collection now that the old pipeline has stopped
-        Close-PodeDisposable -Disposable $process.Result
 
         # what is the expire time if using "create" timeout?
         $expireTime = [datetime]::MaxValue
@@ -377,26 +376,44 @@ function Restart-PodeTaskInternal {
 
         # reset the process state, old runspace reference, and pipeline flags together under the process lock
         $result = [System.Management.Automation.PSDataCollection[psobject]]::new()
+        $oldResult = $null
+        $aborted = $false
 
         [System.Threading.Monitor]::Enter($process)
         try {
-            $process.CreateTime = $createTime
-            $process.ExpireTime = $expireTime
-            $process.StartTime = $null
-            $process.CompletedTime = $null
-            $process.Runspace = $null
-            $process.Result = $result
-            $process.State = 'Pending'
-            $process.Exception = $null
-            $process.Retry.Count++
-            $process.Retry.From = $null
-            $process.PipelineDisposed = $false
-            $process.StopRequested = $false
-            $process.RemoveRequested = $false
+            if ($process.RemoveRequested) {
+                $process.RestartRequested = $false
+                $aborted = $true
+            }
+            else {
+                $oldResult = $process.Result
+                $process.CreateTime = $createTime
+                $process.ExpireTime = $expireTime
+                $process.StartTime = $null
+                $process.CompletedTime = $null
+                $process.Runspace = $null
+                $process.Result = $result
+                $process.State = 'Pending'
+                $process.Exception = $null
+                $process.Retry.Count++
+                $process.Retry.From = $null
+                $process.PipelineDisposed = $false
+                $process.StopRequested = $false
+                $process.RemoveRequested = $false
+                $process.RestartRequested = $false
+            }
         }
         finally {
             [System.Threading.Monitor]::Exit($process)
         }
+
+        if ($aborted) {
+            Close-PodeDisposable -Disposable $result
+            return
+        }
+
+        # dispose old result collection now that the old pipeline has stopped and state has been swapped
+        Close-PodeDisposable -Disposable $oldResult
 
         # start the task runspace
         $scriptblock = Get-PodeTaskScriptBlock
@@ -502,16 +519,21 @@ function Get-PodeTaskScriptBlock {
             $process.State = 'Completed'
         }
         catch {
-            # update the state
-            if ($null -ne $process) {
-                $process.State = 'Failed'
-                $process.ExpireTime = $null
-                $process.Retry.From = [datetime]::UtcNow.AddMinutes($task.Retry.Delay)
-                $process.Exception = $_
-            }
+            $err = $_
 
-            # log the error
-            $_ | Write-PodeErrorLog
+            # log the error before publishing Failed state so an immediate restart
+            # cannot interrupt Write-PodeErrorLog via BeginStop()
+            $err | Write-PodeErrorLog
+
+            # update the state (publish State = 'Failed' last so Exception/Retry.From are visible)
+            if ($null -ne $process) {
+                $process.ExpireTime = $null
+                if ($null -ne $task) {
+                    $process.Retry.From = [datetime]::UtcNow.AddMinutes($task.Retry.Delay)
+                }
+                $process.Exception = $err
+                $process.State = 'Failed'
+            }
         }
         finally {
             if ($null -ne $process) {
