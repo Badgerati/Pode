@@ -514,11 +514,13 @@ function Test-PodePipelineEnded {
     The Task or Schedule process hashtable containing Runspace, PipelineDisposed, StopRequested, and RemoveRequested.
 
 .PARAMETER Keep
-    If supplied, does not mark RemoveRequested when the pipeline is still stopping.
+    If supplied, does not mark RemoveRequested when the pipeline is still stopping, and skips
+    closing stateful processes that are no longer in a terminal state (Completed or Failed).
 
 .OUTPUTS
     [bool] True if the pipeline has ended and been disposed (or was already absent/disposed);
-    false if Process is null or the pipeline is still stopping.
+    false if Process is null, the pipeline is still stopping, -Keep was supplied for a non-terminal
+    process, or Process.Runspace was concurrently replaced.
 #>
 function Close-PodeRunspacePipeline {
     [CmdletBinding()]
@@ -538,27 +540,52 @@ function Close-PodeRunspacePipeline {
 
     $pipeline = $null
     $handler = $null
-    if ($null -ne $Process.Runspace) {
-        $pipeline = $Process.Runspace.Pipeline
-        $handler = $Process.Runspace.Handler
+    $alreadyDisposed = $false
+    [System.Threading.Monitor]::Enter($Process)
+    try {
+        # when -Keep is set on a stateful task process, only close if still terminal so a stale
+        # housekeeper call cannot stop or dispose a manually restarted Pending/Running pipeline
+        if ($Keep -and $Process.ContainsKey('State') -and ($Process.State -inotin 'Completed', 'Failed')) {
+            return $false
+        }
+
+        $alreadyDisposed = [bool]$Process.PipelineDisposed
+        if (!$alreadyDisposed -and ($null -ne $Process.Runspace)) {
+            $pipeline = $Process.Runspace.Pipeline
+            $handler = $Process.Runspace.Handler
+        }
+    }
+    finally {
+        [System.Threading.Monitor]::Exit($Process)
     }
 
-    if (($null -ne $pipeline) -and !$Process.PipelineDisposed) {
+    if (($null -ne $pipeline) -and !$alreadyDisposed) {
         # check whether the pipeline has already ended before requesting a stop,
         # so completed processes reaped after retention aren't stamped StopRequested
         $ended = Test-PodePipelineEnded -Pipeline $pipeline -Handler $handler
 
         if (!$ended) {
             $shouldStop = $false
+            $swapped = $false
             [System.Threading.Monitor]::Enter($Process)
             try {
-                if (!$Process.PipelineDisposed -and !$Process.StopRequested) {
+                if (($null -eq $Process.Runspace) -or ![object]::ReferenceEquals($Process.Runspace.Pipeline, $pipeline)) {
+                    $swapped = $true
+                    if (!$Keep) {
+                        $Process.RemoveRequested = $true
+                    }
+                }
+                elseif (!$Process.PipelineDisposed -and !$Process.StopRequested) {
                     $Process.StopRequested = $true
                     $shouldStop = $true
                 }
             }
             finally {
                 [System.Threading.Monitor]::Exit($Process)
+            }
+
+            if ($swapped) {
+                return $false
             }
 
             if ($shouldStop) {
@@ -591,15 +618,26 @@ function Close-PodeRunspacePipeline {
         }
 
         $shouldDispose = $false
+        $swapped = $false
         [System.Threading.Monitor]::Enter($Process)
         try {
-            if (!$Process.PipelineDisposed) {
+            if (($null -eq $Process.Runspace) -or ![object]::ReferenceEquals($Process.Runspace.Pipeline, $pipeline)) {
+                $swapped = $true
+                if (!$Keep) {
+                    $Process.RemoveRequested = $true
+                }
+            }
+            elseif (!$Process.PipelineDisposed) {
                 $Process.PipelineDisposed = $true
                 $shouldDispose = $true
             }
         }
         finally {
             [System.Threading.Monitor]::Exit($Process)
+        }
+
+        if ($swapped) {
+            return $false
         }
 
         if ($shouldDispose) {
