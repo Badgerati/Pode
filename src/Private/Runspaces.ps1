@@ -295,6 +295,26 @@ function Close-PodeRunspace {
                 }
             }
 
+            # briefly wait for any stopping schedule/task pipelines to finish and dispose before tearing down pools
+            if (($PodeContext.Schedules.Processes.Count -gt 0) -or ($PodeContext.Tasks.Processes.Count -gt 0)) {
+                $drainDeadline = [datetime]::UtcNow.AddSeconds(2)
+                while ((($PodeContext.Schedules.Processes.Count -gt 0) -or ($PodeContext.Tasks.Processes.Count -gt 0)) -and ([datetime]::UtcNow -lt $drainDeadline)) {
+                    Start-Sleep -Milliseconds 100
+
+                    if ($PodeContext.Schedules.Processes.Count -gt 0) {
+                        foreach ($key in @($PodeContext.Schedules.Processes.Keys)) {
+                            Close-PodeScheduleInternal -Process $PodeContext.Schedules.Processes[$key]
+                        }
+                    }
+
+                    if ($PodeContext.Tasks.Processes.Count -gt 0) {
+                        foreach ($key in @($PodeContext.Tasks.Processes.Keys)) {
+                            Close-PodeTaskInternal -Process $PodeContext.Tasks.Processes[$key]
+                        }
+                    }
+                }
+            }
+
             $PodeContext.Runspaces = @()
             Write-Verbose 'Runspaces disposed'
         }
@@ -302,6 +322,19 @@ function Close-PodeRunspace {
         # close/dispose the runspace pools
         if ($ClosePool) {
             Close-PodeRunspacePool
+
+            # final sweep for any schedule/task pipelines that finished while pools were closing
+            if (($null -ne $PodeContext.Schedules) -and ($null -ne $PodeContext.Schedules.Processes) -and ($PodeContext.Schedules.Processes.Count -gt 0)) {
+                foreach ($key in @($PodeContext.Schedules.Processes.Keys)) {
+                    Close-PodeScheduleInternal -Process $PodeContext.Schedules.Processes[$key]
+                }
+            }
+
+            if (($null -ne $PodeContext.Tasks) -and ($null -ne $PodeContext.Tasks.Processes) -and ($PodeContext.Tasks.Processes.Count -gt 0)) {
+                foreach ($key in @($PodeContext.Tasks.Processes.Keys)) {
+                    Close-PodeTaskInternal -Process $PodeContext.Tasks.Processes[$key]
+                }
+            }
         }
 
         # Check for and throw runspace errors if any occurred during disposal.
@@ -422,4 +455,157 @@ function Test-PodeRunspace {
     )
 
     return (Get-PodeRunspace -Type $Type -Name $Name).Count -gt 0
+}
+
+<#
+.SYNOPSIS
+    Tests whether a runspace PowerShell pipeline has finished executing.
+
+.DESCRIPTION
+    Checks the async handler and pipeline InvocationStateInfo (treating already-disposed pipelines as ended)
+    to determine whether a background Task or Schedule pipeline can be safely disposed without blocking.
+
+.PARAMETER Pipeline
+    The PowerShell pipeline instance.
+
+.PARAMETER Handler
+    The IAsyncResult returned by BeginInvoke().
+
+.OUTPUTS
+    [bool] True if the pipeline has ended or is null/disposed; otherwise false.
+#>
+function Test-PodePipelineEnded {
+    [CmdletBinding()]
+    [OutputType([bool])]
+    param(
+        [Parameter()]
+        $Pipeline,
+
+        [Parameter()]
+        $Handler
+    )
+
+    if (($null -ne $Handler) -and [bool]$Handler.IsCompleted) {
+        return $true
+    }
+
+    if ($null -eq $Pipeline) {
+        return $true
+    }
+
+    try {
+        return ($Pipeline.InvocationStateInfo.State -iin 'Completed', 'Failed', 'Stopped', 'Disconnected', 'NotStarted')
+    }
+    catch [System.ObjectDisposedException] {
+        return $true
+    }
+}
+
+<#
+.SYNOPSIS
+    Stops and disposes a Task or Schedule process pipeline without blocking.
+
+.DESCRIPTION
+    Requests asynchronous stop via BeginStop() if the pipeline is still running, defers disposal
+    (marking RemoveRequested unless -Keep is supplied) if the pipeline has not yet ended, and
+    disposes the pipeline exactly once after it has ended.
+
+.PARAMETER Process
+    The Task or Schedule process hashtable containing Runspace, PipelineDisposed, StopRequested, and RemoveRequested.
+
+.PARAMETER Keep
+    If supplied, does not mark RemoveRequested when the pipeline is still stopping.
+
+.OUTPUTS
+    [bool] True if the pipeline has ended and been disposed (or was already absent/disposed);
+    false if Process is null or the pipeline is still stopping.
+#>
+function Close-PodeRunspacePipeline {
+    [CmdletBinding()]
+    [OutputType([bool])]
+    param(
+        [Parameter()]
+        [hashtable]
+        $Process,
+
+        [switch]
+        $Keep
+    )
+
+    if ($null -eq $Process) {
+        return $false
+    }
+
+    $pipeline = $null
+    $handler = $null
+    if ($null -ne $Process.Runspace) {
+        $pipeline = $Process.Runspace.Pipeline
+        $handler = $Process.Runspace.Handler
+    }
+
+    if (($null -ne $pipeline) -and !$Process.PipelineDisposed) {
+        # check whether the pipeline has already ended before requesting a stop,
+        # so completed processes reaped after retention aren't stamped StopRequested
+        $ended = Test-PodePipelineEnded -Pipeline $pipeline -Handler $handler
+
+        if (!$ended) {
+            $shouldStop = $false
+            [System.Threading.Monitor]::Enter($Process)
+            try {
+                if (!$Process.PipelineDisposed -and !$Process.StopRequested) {
+                    $Process.StopRequested = $true
+                    $shouldStop = $true
+                }
+            }
+            finally {
+                [System.Threading.Monitor]::Exit($Process)
+            }
+
+            if ($shouldStop) {
+                try {
+                    if ($pipeline.InvocationStateInfo.State -eq 'Running') {
+                        $null = $pipeline.BeginStop($null, $null)
+                    }
+                }
+                catch {
+                    # already stopping, completed or disposed
+                    $null = $_
+                }
+            }
+
+            $ended = Test-PodePipelineEnded -Pipeline $pipeline -Handler $handler
+
+            if (!$ended) {
+                if (!$Keep) {
+                    [System.Threading.Monitor]::Enter($Process)
+                    try {
+                        $Process.RemoveRequested = $true
+                    }
+                    finally {
+                        [System.Threading.Monitor]::Exit($Process)
+                    }
+                }
+
+                return $false
+            }
+        }
+
+        $shouldDispose = $false
+        [System.Threading.Monitor]::Enter($Process)
+        try {
+            if (!$Process.PipelineDisposed) {
+                $Process.PipelineDisposed = $true
+                $shouldDispose = $true
+            }
+        }
+        finally {
+            [System.Threading.Monitor]::Exit($Process)
+        }
+
+        if ($shouldDispose) {
+            Close-PodeDisposable -Disposable $pipeline
+        }
+    }
+
+    return $true
 }
