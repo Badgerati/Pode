@@ -33,8 +33,8 @@ function Start-PodeScheduleRunspace {
                         continue
                     }
 
-                    # if it's completed or expired, dispose and remove
-                    if ($process.Runspace.Handler.IsCompleted -or ($process.ExpireTime -lt $now)) {
+                    # if it's completed, expired, or awaiting removal, request stop and dispose once ended
+                    if ($process.RemoveRequested -or $process.Runspace.Handler.IsCompleted -or ($process.ExpireTime -lt $now)) {
                         Close-PodeScheduleInternal -Process $process
                     }
                 }
@@ -134,7 +134,10 @@ function Close-PodeScheduleInternal {
         return
     }
 
-    Close-PodeDisposable -Disposable $Process.Runspace.Pipeline
+    if (!(Close-PodeRunspacePipeline -Process $Process)) {
+        return
+    }
+
     $null = $PodeContext.Schedules.Processes.Remove($Process.ID)
 }
 
@@ -247,13 +250,16 @@ function Invoke-PodeInternalScheduleLogic {
         # add the schedule process
         $PodeContext.Schedules.Processes[$processId] = @{
             ID         = $processId
-            Schedule   = $Schedule.Name
-            Runspace   = $null
-            CreateTime = $createTime
-            StartTime  = $null
-            ExpireTime = $expireTime
-            Timeout    = $Schedule.Timeout
-            State      = 'Pending'
+            Schedule         = $Schedule.Name
+            Runspace         = $null
+            CreateTime       = $createTime
+            StartTime        = $null
+            ExpireTime       = $expireTime
+            Timeout          = $Schedule.Timeout
+            State            = 'Pending'
+            PipelineDisposed = $false
+            StopRequested    = $false
+            RemoveRequested  = $false
         }
 
         # start the schedule runspace
