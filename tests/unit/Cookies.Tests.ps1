@@ -597,7 +597,36 @@ InModuleScope -ModuleName 'Pode' {
         It 'Returns name, value, max-age' {
             $c = [System.Net.Cookie]::new('name', 'value')
             $c.Expires = [datetime]::Now.AddDays(1)
-            ConvertTo-PodeCookieString -Cookie $c | Should -Match 'name=value; Max-Age=\d+'
+            ConvertTo-PodeCookieString -Cookie $c | Should -Match '^name=value; Max-Age=\d+$'
+        }
+
+        It 'Rounds positive sub-second expiry up to Max-Age=1' {
+            $c = [System.Net.Cookie]::new('name', 'value')
+            $c.Expires = [datetime]::UtcNow.AddMilliseconds(400)
+            ConvertTo-PodeCookieString -Cookie $c | Should -Be 'name=value; Max-Age=1'
+        }
+
+        It 'Clamps expired cookie to Max-Age=0' {
+            $c = [System.Net.Cookie]::new('name', 'value')
+            $c.Expires = [datetime]::UtcNow.AddSeconds(-10)
+            ConvertTo-PodeCookieString -Cookie $c | Should -Be 'name=value; Max-Age=0'
+        }
+
+        It 'Clamps distant expiry (>68 years) to Int32.MaxValue for CookieContainer compatibility' {
+            $c = [System.Net.Cookie]::new('name', 'value')
+            $c.Expires = [datetime]::UtcNow.AddYears(100)
+            $header = ConvertTo-PodeCookieString -Cookie $c
+            $header | Should -Be "name=value; Max-Age=$([int]::MaxValue)"
+
+            $cc = [System.Net.CookieContainer]::new()
+            { $cc.SetCookies([uri]'http://localhost/', $header) } | Should -Not -Throw
+            $cc.GetCookies([uri]'http://localhost/')['name'] | Should -Not -BeNullOrEmpty
+        }
+
+        It 'Clamps DateTime.MaxValue without throwing Int32 overflow' {
+            $c = [System.Net.Cookie]::new('name', 'value')
+            $c.Expires = [datetime]::MaxValue
+            ConvertTo-PodeCookieString -Cookie $c | Should -Be "name=value; Max-Age=$([int]::MaxValue)"
         }
 
         It 'Returns null for no name or value' {

@@ -148,6 +148,9 @@ function New-PodeContext {
         Logger     = [PodeLogger]::new()
         Running    = $false
         Masking    = @{}
+        Error      = @{
+            Deduplicate = $false
+        }
         Formatting = @{
             Log       = $null
             Syslog    = $null
@@ -987,6 +990,9 @@ function Set-PodeServerConfiguration {
     $Context.Server.Logging.Masking = @{
         Patterns = Remove-PodeEmptyItemsFromArray -Array @($Configuration.Logging.Masking.Patterns)
         Mask     = Protect-PodeValue -Value $Configuration.Logging.Masking.Mask -Default '********'
+    }
+    $Context.Server.Logging.Error = @{
+        Deduplicate = [bool]$Configuration.Logging.Error.Deduplicate
     }
     $Context.Server.Logging.Formatting = @{
         Log       = Protect-PodeValue -Value $Configuration.Logging.Formatting.Log -Default $Context.Server.Logging.Formatting.Log -EnumType ([PodeLogFormat]) -AllowNullEnum

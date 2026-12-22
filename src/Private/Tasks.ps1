@@ -561,7 +561,6 @@ function Get-PodeTaskScriptBlock {
             }
 
             Reset-PodeRunspaceName
-            Invoke-PodeGC
         }
     }
 }

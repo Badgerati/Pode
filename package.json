@@ -5,13 +5,13 @@
   "author": "Matthew Kelly <badgerati42@gmail.com>",
   "license": "MIT",
   "dependencies": {
-    "@highlightjs/cdn-assets": "11.12.0",
-    "@stoplight/elements": "9.0.29",
+    "@highlightjs/cdn-assets": "11.13.0",
+    "@stoplight/elements": "9.0.30",
     "bootstrap": "5.3.9",
     "openapi-explorer": "2.4.838",
-    "rapidoc": "14.2.0",
+    "rapidoc": "15.0.0",
     "rapipdf": "3.0.1",
-    "redoc": "3.2.0",
+    "redoc": "3.4.1",
     "swagger-editor-dist": "4.14.8",
     "swagger-ui-dist": "5.36.0"
   }
