@@ -16,12 +16,14 @@ InModuleScope -ModuleName 'Pode' {
 
         Context 'Valid values supplied' {
             It 'Returns null as the schedule does not exist' {
-                $PodeContext = @{ 'Schedules' = @{ Items = @{} }; }
+                $PodeContext = @{ 'Schedules' = @{ Items = [System.Collections.Concurrent.ConcurrentDictionary[string, object]]::new([System.StringComparer]::InvariantCultureIgnoreCase) }; }
                 Find-PodeSchedule -Name 'test' | Should -Be $null
             }
 
             It 'Returns schedule for name' {
-                $PodeContext = @{ 'Schedules' = @{ Items = @{ 'test' = @{ 'Name' = 'test'; }; } }; }
+                $items = [System.Collections.Concurrent.ConcurrentDictionary[string, object]]::new([System.StringComparer]::InvariantCultureIgnoreCase)
+                $null = $items.TryAdd('test', @{ 'Name' = 'test'; })
+                $PodeContext = @{ 'Schedules' = @{ Items = $items }; }
                 $result = (Find-PodeSchedule -Name 'test')
 
                 $result | Should -BeOfType System.Collections.Hashtable
@@ -35,20 +37,22 @@ InModuleScope -ModuleName 'Pode' {
             Mock 'Get-PodeCronNextEarliestTrigger' { [datetime]::new(2020, 1, 1) }
         }
         It 'Throws error because schedule already exists' {
-            $PodeContext = @{ 'Schedules' = @{ Items = @{ 'test' = $null }; } }
+            $items = [System.Collections.Concurrent.ConcurrentDictionary[string, object]]::new([System.StringComparer]::InvariantCultureIgnoreCase)
+            $null = $items.TryAdd('test', $null)
+            $PodeContext = @{ 'Schedules' = @{ Items = $items }; }
             $expectedMessage = ($PodeLocale.scheduleAlreadyDefinedExceptionMessage -f 'test' ).Replace('[', '`[').Replace(']', '`]') # -replace '\[', '`[' -replace '\]', '`]'
             { Add-PodeSchedule -Name 'test' -Cron '@hourly' -ScriptBlock {} } | Should -Throw -ExpectedMessage $expectedMessage #'*already defined*'
         }
 
         It 'Throws error because end time in the past' {
-            $PodeContext = @{ 'Schedules' = @{ Items = @{} }; }
+            $PodeContext = @{ 'Schedules' = @{ Items = [System.Collections.Concurrent.ConcurrentDictionary[string, object]]::new([System.StringComparer]::InvariantCultureIgnoreCase) }; }
             $end = ([DateTime]::Now.AddHours(-1))
             $expectedMessage = ($PodeLocale.timerParameterMustBeGreaterscheduleEndTimeMustBeInFutureExceptionMessageThanZeroExceptionMessage -f 'test' ).Replace('[', '`[').Replace(']', '`]') # -replace '\[', '`[' -replace '\]', '`]'
             { Add-PodeSchedule -Name 'test' -Cron '@hourly' -ScriptBlock {} -EndTime $end } | Should -Throw -ExpectedMessage $expectedMessage #'*the EndTime value must be in the future*'
         }
 
         It 'Throws error because start time is after end time' {
-            $PodeContext = @{ 'Schedules' = @{ Items = @{} }; }
+            $PodeContext = @{ 'Schedules' = @{ Items = [System.Collections.Concurrent.ConcurrentDictionary[string, object]]::new([System.StringComparer]::InvariantCultureIgnoreCase) }; }
             $start = ([DateTime]::Now.AddHours(3))
             $end = ([DateTime]::Now.AddHours(1))
             $expectedMessage = ($PodeLocale.scheduleStartTimeAfterEndTimeExceptionMessage -f 'test').Replace('[', '`[').Replace(']', '`]') # -replace '\[', '`[' -replace '\]', '`]'
@@ -56,7 +60,7 @@ InModuleScope -ModuleName 'Pode' {
         }
 
         It 'Adds new schedule supplying everything' {
-            $PodeContext = @{ 'Schedules' = @{ Items = @{} }; }
+            $PodeContext = @{ 'Schedules' = @{ Items = [System.Collections.Concurrent.ConcurrentDictionary[string, object]]::new([System.StringComparer]::InvariantCultureIgnoreCase) }; }
             $start = ([DateTime]::Now.AddHours(3))
             $end = ([DateTime]::Now.AddHours(5))
 
@@ -73,7 +77,7 @@ InModuleScope -ModuleName 'Pode' {
         }
 
         It 'Adds new schedule with no start time' {
-            $PodeContext = @{ 'Schedules' = @{ Items = @{} }; }
+            $PodeContext = @{ 'Schedules' = @{ Items = [System.Collections.Concurrent.ConcurrentDictionary[string, object]]::new([System.StringComparer]::InvariantCultureIgnoreCase) }; }
             $end = ([DateTime]::Now.AddHours(5))
 
             Add-PodeSchedule -Name 'test' -Cron '@hourly' -ScriptBlock { Write-Host 'hello' } -EndTime $end
@@ -89,7 +93,7 @@ InModuleScope -ModuleName 'Pode' {
         }
 
         It 'Adds new schedule with no end time' {
-            $PodeContext = @{ 'Schedules' = @{ Items = @{} }; }
+            $PodeContext = @{ 'Schedules' = @{ Items = [System.Collections.Concurrent.ConcurrentDictionary[string, object]]::new([System.StringComparer]::InvariantCultureIgnoreCase) }; }
             $start = ([DateTime]::Now.AddHours(3))
 
             Add-PodeSchedule -Name 'test' -Cron '@hourly' -ScriptBlock { Write-Host 'hello' } -StartTime $start
@@ -105,7 +109,7 @@ InModuleScope -ModuleName 'Pode' {
         }
 
         It 'Adds new schedule with just a cron' {
-            $PodeContext = @{ 'Schedules' = @{ Items = @{} }; }
+            $PodeContext = @{ 'Schedules' = @{ Items = [System.Collections.Concurrent.ConcurrentDictionary[string, object]]::new([System.StringComparer]::InvariantCultureIgnoreCase) }; }
 
             Add-PodeSchedule -Name 'test' -Cron '@hourly' -ScriptBlock { Write-Host 'hello' }
 
@@ -120,7 +124,7 @@ InModuleScope -ModuleName 'Pode' {
         }
 
         It 'Adds new schedule with two crons' {
-            $PodeContext = @{ 'Schedules' = @{ Items = @{} }; }
+            $PodeContext = @{ 'Schedules' = @{ Items = [System.Collections.Concurrent.ConcurrentDictionary[string, object]]::new([System.StringComparer]::InvariantCultureIgnoreCase) }; }
             $start = ([DateTime]::Now.AddHours(3))
             $end = ([DateTime]::Now.AddHours(5))
 
@@ -139,13 +143,13 @@ InModuleScope -ModuleName 'Pode' {
 
     Describe 'Get-PodeSchedule' {
         It 'Returns no schedules' {
-            $PodeContext = @{ Schedules = @{ Items = @{} } }
+            $PodeContext = @{ Schedules = @{ Items = [System.Collections.Concurrent.ConcurrentDictionary[string, object]]::new([System.StringComparer]::InvariantCultureIgnoreCase) } }
             $schedules = Get-PodeSchedule
             $schedules.Length | Should -Be 0
         }
 
         It 'Returns 1 schedule by name' {
-            $PodeContext = @{ Schedules = @{ Items = @{} } }
+            $PodeContext = @{ Schedules = @{ Items = [System.Collections.Concurrent.ConcurrentDictionary[string, object]]::new([System.StringComparer]::InvariantCultureIgnoreCase) } }
             $start = ([DateTime]::Now.AddHours(3))
             $end = ([DateTime]::Now.AddHours(5))
 
@@ -160,7 +164,7 @@ InModuleScope -ModuleName 'Pode' {
         }
 
         It 'Returns 1 schedule by start time' {
-            $PodeContext = @{ Schedules = @{ Items = @{} } }
+            $PodeContext = @{ Schedules = @{ Items = [System.Collections.Concurrent.ConcurrentDictionary[string, object]]::new([System.StringComparer]::InvariantCultureIgnoreCase) } }
             $start = ([DateTime]::Now.AddHours(3))
             $end = ([DateTime]::Now.AddHours(5))
 
@@ -175,7 +179,7 @@ InModuleScope -ModuleName 'Pode' {
         }
 
         It 'Returns 1 schedule by end time' {
-            $PodeContext = @{ Schedules = @{ Items = @{} } }
+            $PodeContext = @{ Schedules = @{ Items = [System.Collections.Concurrent.ConcurrentDictionary[string, object]]::new([System.StringComparer]::InvariantCultureIgnoreCase) } }
             $start = ([DateTime]::Now.AddHours(3))
             $end = ([DateTime]::Now.AddHours(5))
 
@@ -190,7 +194,7 @@ InModuleScope -ModuleName 'Pode' {
         }
 
         It 'Returns 1 schedule by both start and end time' {
-            $PodeContext = @{ Schedules = @{ Items = @{} } }
+            $PodeContext = @{ Schedules = @{ Items = [System.Collections.Concurrent.ConcurrentDictionary[string, object]]::new([System.StringComparer]::InvariantCultureIgnoreCase) } }
             $start = ([DateTime]::Now.AddHours(3))
             $end = ([DateTime]::Now.AddHours(5))
 
@@ -205,7 +209,7 @@ InModuleScope -ModuleName 'Pode' {
         }
 
         It 'Returns no schedules by end time before start' {
-            $PodeContext = @{ Schedules = @{ Items = @{} } }
+            $PodeContext = @{ Schedules = @{ Items = [System.Collections.Concurrent.ConcurrentDictionary[string, object]]::new([System.StringComparer]::InvariantCultureIgnoreCase) } }
             $start = ([DateTime]::Now.AddHours(3))
             $end = ([DateTime]::Now.AddHours(5))
 
@@ -215,7 +219,7 @@ InModuleScope -ModuleName 'Pode' {
         }
 
         It 'Returns no schedules by start time after end' {
-            $PodeContext = @{ Schedules = @{ Items = @{} } }
+            $PodeContext = @{ Schedules = @{ Items = [System.Collections.Concurrent.ConcurrentDictionary[string, object]]::new([System.StringComparer]::InvariantCultureIgnoreCase) } }
             $start = ([DateTime]::Now.AddHours(3))
             $end = ([DateTime]::Now.AddHours(5))
 
@@ -225,7 +229,7 @@ InModuleScope -ModuleName 'Pode' {
         }
 
         It 'Returns 2 schedules by name' {
-            $PodeContext = @{ Schedules = @{ Items = @{} } }
+            $PodeContext = @{ Schedules = @{ Items = [System.Collections.Concurrent.ConcurrentDictionary[string, object]]::new([System.StringComparer]::InvariantCultureIgnoreCase) } }
             $start = ([DateTime]::Now.AddHours(3))
             $end = ([DateTime]::Now.AddHours(5))
 
@@ -238,7 +242,7 @@ InModuleScope -ModuleName 'Pode' {
         }
 
         It 'Returns all schedules' {
-            $PodeContext = @{ Schedules = @{ Items = @{} } }
+            $PodeContext = @{ Schedules = @{ Items = [System.Collections.Concurrent.ConcurrentDictionary[string, object]]::new([System.StringComparer]::InvariantCultureIgnoreCase) } }
             $start = ([DateTime]::Now.AddHours(3))
             $end = ([DateTime]::Now.AddHours(5))
 
@@ -253,7 +257,7 @@ InModuleScope -ModuleName 'Pode' {
 
     Describe 'Get-PodeScheduleNextTrigger' {
         It 'Returns next trigger time' {
-            $PodeContext = @{ Schedules = @{ Items = @{} } }
+            $PodeContext = @{ Schedules = @{ Items = [System.Collections.Concurrent.ConcurrentDictionary[string, object]]::new([System.StringComparer]::InvariantCultureIgnoreCase) } }
             $start = ([DateTime]::Now.AddHours(3))
             $end = ([DateTime]::Now.AddHours(5))
 
@@ -266,7 +270,7 @@ InModuleScope -ModuleName 'Pode' {
         }
 
         It 'Returns next trigger time from date' {
-            $PodeContext = @{ Schedules = @{ Items = @{} } }
+            $PodeContext = @{ Schedules = @{ Items = [System.Collections.Concurrent.ConcurrentDictionary[string, object]]::new([System.StringComparer]::InvariantCultureIgnoreCase) } }
             $start = ([DateTime]::Now.AddHours(3))
             $end = ([DateTime]::Now.AddHours(5))
 
@@ -281,7 +285,7 @@ InModuleScope -ModuleName 'Pode' {
 
     Describe 'Remove-PodeSchedule' {
         It 'Adds new schedule and then removes it' {
-            $PodeContext = @{ 'Schedules' = @{ Items = @{} }; }
+            $PodeContext = @{ 'Schedules' = @{ Items = [System.Collections.Concurrent.ConcurrentDictionary[string, object]]::new([System.StringComparer]::InvariantCultureIgnoreCase) }; }
 
             Add-PodeSchedule -Name 'test' -Cron '@hourly' -ScriptBlock { Write-Host 'hello' }
 
@@ -296,7 +300,7 @@ InModuleScope -ModuleName 'Pode' {
 
     Describe 'Clear-PodeSchedules' {
         It 'Adds new schedules and then removes them' {
-            $PodeContext = @{ 'Schedules' = @{ Items = @{} }; }
+            $PodeContext = @{ 'Schedules' = @{ Items = [System.Collections.Concurrent.ConcurrentDictionary[string, object]]::new([System.StringComparer]::InvariantCultureIgnoreCase) }; }
 
             Add-PodeSchedule -Name 'test1' -Cron '@hourly' -ScriptBlock { Write-Host 'hello1' }
             Add-PodeSchedule -Name 'test2' -Cron '@hourly' -ScriptBlock { Write-Host 'hello2' }
@@ -312,7 +316,7 @@ InModuleScope -ModuleName 'Pode' {
 
     Describe 'Edit-PodeSchedule' {
         It 'Adds a new schedule, then edits the cron' {
-            $PodeContext = @{ 'Schedules' = @{ Items = @{} }; }
+            $PodeContext = @{ 'Schedules' = @{ Items = [System.Collections.Concurrent.ConcurrentDictionary[string, object]]::new([System.StringComparer]::InvariantCultureIgnoreCase) }; }
             Add-PodeSchedule -Name 'test1' -Cron '@hourly' -ScriptBlock { Write-Host 'hello1' }
             $PodeContext.Schedules.Items['test1'].Crons.Length | Should -Be 1
             $PodeContext.Schedules.Items['test1'].Script.ToString() | Should -Be ({ Write-Host 'hello1' }).ToString()
@@ -323,7 +327,7 @@ InModuleScope -ModuleName 'Pode' {
         }
 
         It 'Adds a new schedule, then edits the script' {
-            $PodeContext = @{ 'Schedules' = @{ Items = @{} }; }
+            $PodeContext = @{ 'Schedules' = @{ Items = [System.Collections.Concurrent.ConcurrentDictionary[string, object]]::new([System.StringComparer]::InvariantCultureIgnoreCase) }; }
             Add-PodeSchedule -Name 'test1' -Cron '@hourly' -ScriptBlock { Write-Host 'hello1' }
             $PodeContext.Schedules.Items['test1'].Crons.Length | Should -Be 1
             $PodeContext.Schedules.Items['test1'].Script.ToString() | Should -Be ({ Write-Host 'hello1' }).ToString()

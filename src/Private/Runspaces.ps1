@@ -283,15 +283,21 @@ function Close-PodeRunspace {
 
             # dispose of schedule runspaces
             if ($PodeContext.Schedules.Processes.Count -gt 0) {
-                foreach ($key in $PodeContext.Schedules.Processes.Keys.Clone()) {
-                    Close-PodeScheduleInternal -Process $PodeContext.Schedules.Processes[$key]
+                foreach ($key in $PodeContext.Schedules.Processes.Keys) {
+                    $process = $null
+                    if ($PodeContext.Schedules.Processes.TryGetValue($key, [ref]$process)) {
+                        Close-PodeScheduleInternal -Process $process
+                    }
                 }
             }
 
             # dispose of task runspaces
             if ($PodeContext.Tasks.Processes.Count -gt 0) {
-                foreach ($key in $PodeContext.Tasks.Processes.Keys.Clone()) {
-                    Close-PodeTaskInternal -Process $PodeContext.Tasks.Processes[$key]
+                foreach ($key in $PodeContext.Tasks.Processes.Keys) {
+                    $process = $null
+                    if ($PodeContext.Tasks.Processes.TryGetValue($key, [ref]$process)) {
+                        Close-PodeTaskInternal -Process $process
+                    }
                 }
             }
 
@@ -302,14 +308,20 @@ function Close-PodeRunspace {
                     Start-Sleep -Milliseconds 100
 
                     if ($PodeContext.Schedules.Processes.Count -gt 0) {
-                        foreach ($key in @($PodeContext.Schedules.Processes.Keys)) {
-                            Close-PodeScheduleInternal -Process $PodeContext.Schedules.Processes[$key]
+                        foreach ($key in $PodeContext.Schedules.Processes.Keys) {
+                            $process = $null
+                            if ($PodeContext.Schedules.Processes.TryGetValue($key, [ref]$process)) {
+                                Close-PodeScheduleInternal -Process $process
+                            }
                         }
                     }
 
                     if ($PodeContext.Tasks.Processes.Count -gt 0) {
-                        foreach ($key in @($PodeContext.Tasks.Processes.Keys)) {
-                            Close-PodeTaskInternal -Process $PodeContext.Tasks.Processes[$key]
+                        foreach ($key in $PodeContext.Tasks.Processes.Keys) {
+                            $process = $null
+                            if ($PodeContext.Tasks.Processes.TryGetValue($key, [ref]$process)) {
+                                Close-PodeTaskInternal -Process $process
+                            }
                         }
                     }
                 }
@@ -325,14 +337,20 @@ function Close-PodeRunspace {
 
             # final sweep for any schedule/task pipelines that finished while pools were closing
             if (($null -ne $PodeContext.Schedules) -and ($null -ne $PodeContext.Schedules.Processes) -and ($PodeContext.Schedules.Processes.Count -gt 0)) {
-                foreach ($key in @($PodeContext.Schedules.Processes.Keys)) {
-                    Close-PodeScheduleInternal -Process $PodeContext.Schedules.Processes[$key]
+                foreach ($key in $PodeContext.Schedules.Processes.Keys) {
+                    $process = $null
+                    if ($PodeContext.Schedules.Processes.TryGetValue($key, [ref]$process)) {
+                        Close-PodeScheduleInternal -Process $process
+                    }
                 }
             }
 
             if (($null -ne $PodeContext.Tasks) -and ($null -ne $PodeContext.Tasks.Processes) -and ($PodeContext.Tasks.Processes.Count -gt 0)) {
-                foreach ($key in @($PodeContext.Tasks.Processes.Keys)) {
-                    Close-PodeTaskInternal -Process $PodeContext.Tasks.Processes[$key]
+                foreach ($key in $PodeContext.Tasks.Processes.Keys) {
+                    $process = $null
+                    if ($PodeContext.Tasks.Processes.TryGetValue($key, [ref]$process)) {
+                        Close-PodeTaskInternal -Process $process
+                    }
                 }
             }
         }

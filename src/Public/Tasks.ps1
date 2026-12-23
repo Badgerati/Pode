@@ -117,8 +117,7 @@ function Add-PodeTask {
     $ScriptBlock, $usingVars = Convert-PodeScopedVariables -ScriptBlock $ScriptBlock -PSSession $PSCmdlet.SessionState
 
     # add the task
-    $PodeContext.Tasks.Enabled = $true
-    $PodeContext.Tasks.Items[$Name] = @{
+    $task = @{
         Name           = $Name
         Script         = $ScriptBlock
         UsingVariables = $usingVars
@@ -137,6 +136,13 @@ function Add-PodeTask {
             Failed    = $FailedRetentionPeriod
         }
     }
+
+    if (!$PodeContext.Tasks.Items.TryAdd($Name, $task)) {
+        # [Task] Task already defined
+        throw ($PodeLocale.taskAlreadyDefinedExceptionMessage -f $Name)
+    }
+
+    $PodeContext.Tasks.Enabled = $true
 }
 
 <#
@@ -246,13 +252,14 @@ function Invoke-PodeTask {
 
     process {
         # ensure the task exists
-        if (!$PodeContext.Tasks.Items.ContainsKey($Name)) {
+        $taskItem = $null
+        if (!$PodeContext.Tasks.Items.TryGetValue($Name, [ref]$taskItem)) {
             # Task does not exist
             throw ($PodeLocale.taskDoesNotExistExceptionMessage -f $Name)
         }
 
         # run task logic
-        $task = Invoke-PodeTaskInternal -Task $PodeContext.Tasks.Items[$Name] -ArgumentList $ArgumentList -Timeout $Timeout -TimeoutFrom $TimeoutFrom
+        $task = Invoke-PodeTaskInternal -Task $taskItem -ArgumentList $ArgumentList -Timeout $Timeout -TimeoutFrom $TimeoutFrom
 
         # wait, and return result?
         if ($Wait) {
@@ -286,7 +293,7 @@ function Remove-PodeTask {
     )
 
     process {
-        $null = $PodeContext.Tasks.Items.Remove($Name)
+        $null = $PodeContext.Tasks.Items.TryRemove($Name, [ref]$null)
     }
 }
 
@@ -345,12 +352,11 @@ function Edit-PodeTask {
 
     process {
         # ensure the task exists
-        if (!$PodeContext.Tasks.Items.ContainsKey($Name)) {
+        $_task = $null
+        if (!$PodeContext.Tasks.Items.TryGetValue($Name, [ref]$_task)) {
             # Task does not exist
             throw ($PodeLocale.taskDoesNotExistExceptionMessage -f $Name)
         }
-
-        $_task = $PodeContext.Tasks.Items[$Name]
 
         # edit scriptblock if supplied
         if (!(Test-PodeIsEmpty $ScriptBlock)) {

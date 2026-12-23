@@ -537,7 +537,7 @@ InModuleScope -ModuleName 'Pode' {
         It 'Do not create any restart schedules' {
             Mock 'Get-PodeConfig' { return @{} }
 
-            $PodeContext = @{ 'Timers' = @{ Items = @{} }; 'Schedules' = @{ Items = @{} }; }
+            $PodeContext = @{ 'Timers' = @{ Items = @{} }; 'Schedules' = @{ Items = [System.Collections.Concurrent.ConcurrentDictionary[string, object]]::new([System.StringComparer]::InvariantCultureIgnoreCase) }; }
             New-PodeAutoRestartServer
 
             $PodeContext.Timers.Items.Count | Should -Be 0
@@ -553,7 +553,7 @@ InModuleScope -ModuleName 'Pode' {
                     }
                 } }
 
-            $PodeContext = @{ 'Timers' = @{ Items = @{} }; 'Schedules' = @{ Items = @{} }; }
+            $PodeContext = @{ 'Timers' = @{ Items = @{} }; 'Schedules' = @{ Items = [System.Collections.Concurrent.ConcurrentDictionary[string, object]]::new([System.StringComparer]::InvariantCultureIgnoreCase) }; }
             New-PodeAutoRestartServer
 
             $PodeContext.Timers.Items.Count | Should -Be 1
@@ -570,7 +570,7 @@ InModuleScope -ModuleName 'Pode' {
                     }
                 } }
 
-            $PodeContext = @{ 'Timers' = @{ Items = @{} }; 'Schedules' = @{ Items = @{} }; }
+            $PodeContext = @{ 'Timers' = @{ Items = @{} }; 'Schedules' = @{ Items = [System.Collections.Concurrent.ConcurrentDictionary[string, object]]::new([System.StringComparer]::InvariantCultureIgnoreCase) }; }
             New-PodeAutoRestartServer
 
             $PodeContext.Timers.Items.Count | Should -Be 0
@@ -587,7 +587,7 @@ InModuleScope -ModuleName 'Pode' {
                     }
                 } }
 
-            $PodeContext = @{ 'Timers' = @{ Items = @{} }; 'Schedules' = @{ Items = @{} }; }
+            $PodeContext = @{ 'Timers' = @{ Items = @{} }; 'Schedules' = @{ Items = [System.Collections.Concurrent.ConcurrentDictionary[string, object]]::new([System.StringComparer]::InvariantCultureIgnoreCase) }; }
             New-PodeAutoRestartServer
 
             $PodeContext.Timers.Items.Count | Should -Be 0
@@ -605,7 +605,7 @@ InModuleScope -ModuleName 'Pode' {
                     }
                 } }
 
-            $PodeContext = @{ 'Timers' = @{ Items = @{} }; 'Schedules' = @{ Items = @{} }; }
+            $PodeContext = @{ 'Timers' = @{ Items = @{} }; 'Schedules' = @{ Items = [System.Collections.Concurrent.ConcurrentDictionary[string, object]]::new([System.StringComparer]::InvariantCultureIgnoreCase) }; }
             New-PodeAutoRestartServer
 
             $PodeContext.Timers.Items.Count | Should -Be 1
@@ -624,7 +624,7 @@ InModuleScope -ModuleName 'Pode' {
                     }
                 } }
 
-            $PodeContext = @{ 'Timers' = @{ Items = @{} }; 'Schedules' = @{ Items = @{} }; }
+            $PodeContext = @{ 'Timers' = @{ Items = @{} }; 'Schedules' = @{ Items = [System.Collections.Concurrent.ConcurrentDictionary[string, object]]::new([System.StringComparer]::InvariantCultureIgnoreCase) }; }
             New-PodeAutoRestartServer
 
             $PodeContext.Timers.Items.Count | Should -Be 1
@@ -643,7 +643,7 @@ InModuleScope -ModuleName 'Pode' {
                     }
                 } }
 
-            $PodeContext = @{ 'Timers' = @{ Items = @{} }; 'Schedules' = @{ Items = @{} }; }
+            $PodeContext = @{ 'Timers' = @{ Items = @{} }; 'Schedules' = @{ Items = [System.Collections.Concurrent.ConcurrentDictionary[string, object]]::new([System.StringComparer]::InvariantCultureIgnoreCase) }; }
             New-PodeAutoRestartServer
 
             $PodeContext.Timers.Items.Count | Should -Be 0
