@@ -141,6 +141,7 @@ function Convert-PodeScopedVariableInbuiltUsing {
 .DESCRIPTION
     The `Get-PodeScopedVariableUsingVariable` function analyzes a script block and identifies all instances of using variables.
     It returns an array of `UsingExpressionAst` objects representing these occurrences.
+    Using variables inside `ForEach-Object -Parallel` are not returned.
 
 .PARAMETER ScriptBlock
     Specifies the script block to analyze. This parameter is mandatory.
@@ -170,7 +171,22 @@ function Get-PodeScopedVariableUsingVariable {
     )
 
     # Analyze the script block AST to find using variables
-    return $ScriptBlock.Ast.FindAll({ $args[0] -is [System.Management.Automation.Language.UsingExpressionAst] }, $true)
+    return $ScriptBlock.Ast.FindAll({
+            if ($args[0] -isnot [System.Management.Automation.Language.UsingExpressionAst]) {
+                return $false
+            }
+
+            # ForEach-Object -Parallel resolves its own using variables, leave those to PowerShell
+            for ($node = $args[0].Parent; $null -ne $node; $node = $node.Parent) {
+                if (($node -is [System.Management.Automation.Language.CommandAst]) -and
+                    ($node.GetCommandName() -iin @('ForEach-Object', 'foreach', '%')) -and
+                    ($node.CommandElements.ParameterName -ilike 'pa*')) {
+                    return $false
+                }
+            }
+
+            return $true
+        }, $true)
 }
 
 <#
