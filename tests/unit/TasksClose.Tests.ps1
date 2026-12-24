@@ -4,6 +4,17 @@ param()
 
 InModuleScope -ModuleName 'Pode' {
     BeforeAll {
+        function script:New-TestConcurrentDict {
+            param([hashtable]$Initial = @{})
+
+            $dict = [System.Collections.Concurrent.ConcurrentDictionary[string, object]]::new([System.StringComparer]::InvariantCultureIgnoreCase)
+            foreach ($key in $Initial.Keys) {
+                $null = $dict.TryAdd($key, $Initial[$key])
+            }
+
+            return $dict
+        }
+
         function script:Start-BlockedPipeline {
             $started = [System.Threading.ManualResetEventSlim]::new($false)
             $gate = [System.Threading.ManualResetEventSlim]::new($false)
@@ -79,7 +90,7 @@ InModuleScope -ModuleName 'Pode' {
 
                 $PodeContext = @{
                     Tasks = @{
-                        Processes = [hashtable]::Synchronized(@{ 'stuck-1' = $proc })
+                        Processes = New-TestConcurrentDict @{ 'stuck-1' = $proc }
                     }
                 }
 
@@ -133,7 +144,7 @@ InModuleScope -ModuleName 'Pode' {
 
             $PodeContext = @{
                 Tasks = @{
-                    Processes = [hashtable]::Synchronized(@{ 'restarting-1' = $proc })
+                    Processes = New-TestConcurrentDict @{ 'restarting-1' = $proc }
                 }
             }
 
@@ -183,8 +194,8 @@ InModuleScope -ModuleName 'Pode' {
                 $PodeContext = @{
                     Tasks = @{
                         Enabled   = $true
-                        Items     = @{ wedged = @{ Name = 'wedged'; Retry = @{ Max = 3; Delay = 0; AutoRetry = $false }; Retention = @{ Completed = 1; Failed = 1 } } }
-                        Processes = [hashtable]::Synchronized(@{ 'stuck-r1' = $proc })
+                        Items     = New-TestConcurrentDict @{ wedged = @{ Name = 'wedged'; Retry = @{ Max = 3; Delay = 0; AutoRetry = $false }; Retention = @{ Completed = 1; Failed = 1 } } }
+                        Processes = New-TestConcurrentDict @{ 'stuck-r1' = $proc }
                     }
                 }
 
@@ -252,8 +263,8 @@ InModuleScope -ModuleName 'Pode' {
                 $PodeContext = @{
                     Tasks = @{
                         Enabled   = $true
-                        Items     = @{ wedged = @{ Name = 'wedged'; Retry = @{ Max = 3; Delay = 0; AutoRetry = $false }; Retention = @{ Completed = 1; Failed = 1 } } }
-                        Processes = [hashtable]::Synchronized(@{ 'stuck-cancel-1' = $proc })
+                        Items     = New-TestConcurrentDict @{ wedged = @{ Name = 'wedged'; Retry = @{ Max = 3; Delay = 0; AutoRetry = $false }; Retention = @{ Completed = 1; Failed = 1 } } }
+                        Processes = New-TestConcurrentDict @{ 'stuck-cancel-1' = $proc }
                     }
                 }
 
@@ -310,8 +321,8 @@ InModuleScope -ModuleName 'Pode' {
 
                 $PodeContext = @{
                     Tasks = @{
-                        Items     = @{ wedged = @{ Name = 'wedged'; Retry = @{ Max = 3; Delay = 0; AutoRetry = $false } } }
-                        Processes = [hashtable]::Synchronized(@{ 'wait-defer-1' = $proc })
+                        Items     = New-TestConcurrentDict @{ wedged = @{ Name = 'wedged'; Retry = @{ Max = 3; Delay = 0; AutoRetry = $false } } }
+                        Processes = New-TestConcurrentDict @{ 'wait-defer-1' = $proc }
                     }
                 }
 
@@ -367,8 +378,8 @@ InModuleScope -ModuleName 'Pode' {
 
                 $PodeContext = @{
                     Tasks = @{
-                        Items     = @{ wedged = @{ Name = 'wedged'; Retry = @{ Max = 3; Delay = 0; AutoRetry = $false } } }
-                        Processes = [hashtable]::Synchronized(@{ 'wait-timeout-1' = $proc })
+                        Items     = New-TestConcurrentDict @{ wedged = @{ Name = 'wedged'; Retry = @{ Max = 3; Delay = 0; AutoRetry = $false } } }
+                        Processes = New-TestConcurrentDict @{ 'wait-timeout-1' = $proc }
                     }
                 }
 
@@ -422,8 +433,8 @@ InModuleScope -ModuleName 'Pode' {
                     Consumers = @()
                     Watchers  = @()
                     Runspaces = @(@{ Stopped = $true })
-                    Schedules = @{ Processes = [hashtable]::Synchronized(@{}) }
-                    Tasks     = @{ Processes = [hashtable]::Synchronized(@{ 'shutdown-1' = $proc }) }
+                    Schedules = @{ Processes = New-TestConcurrentDict }
+                    Tasks     = @{ Processes = New-TestConcurrentDict @{ 'shutdown-1' = $proc } }
                 }
 
                 Close-PodeRunspace -ClosePool
@@ -472,8 +483,8 @@ InModuleScope -ModuleName 'Pode' {
 
             $PodeContext = @{
                 Tasks = @{
-                    Items     = @{ wedged = @{ Name = 'wedged'; Retry = @{ Max = 2; Delay = 0 } } }
-                    Processes = [hashtable]::Synchronized(@{ 'max-1' = $procMax; 'missing-1' = $procMissing })
+                    Items     = New-TestConcurrentDict @{ wedged = @{ Name = 'wedged'; Retry = @{ Max = 2; Delay = 0 } } }
+                    Processes = New-TestConcurrentDict @{ 'max-1' = $procMax; 'missing-1' = $procMissing }
                 }
             }
 
@@ -513,7 +524,7 @@ InModuleScope -ModuleName 'Pode' {
             $PodeContext = @{
                 Threading = @{ Lockables = @{ Global = [object]::new() } }
                 Tasks     = @{
-                    Items     = @{
+                    Items     = New-TestConcurrentDict @{
                         failing = @{
                             Name      = 'failing'
                             Script    = { throw 'boom' }
@@ -521,7 +532,7 @@ InModuleScope -ModuleName 'Pode' {
                             Retry     = @{ Max = 1; Delay = 0 }
                         }
                     }
-                    Processes = [hashtable]::Synchronized(@{ 'err-order-1' = $proc })
+                    Processes = New-TestConcurrentDict @{ 'err-order-1' = $proc }
                 }
             }
 
@@ -554,7 +565,7 @@ InModuleScope -ModuleName 'Pode' {
 
             $PodeContext = @{
                 Tasks = @{
-                    Processes = [hashtable]::Synchronized(@{ 'done-1' = $proc })
+                    Processes = New-TestConcurrentDict @{ 'done-1' = $proc }
                 }
             }
 
@@ -584,8 +595,8 @@ InModuleScope -ModuleName 'Pode' {
 
             $PodeContext = @{
                 Tasks = @{
-                    Items     = @{ wedged = @{ Name = 'wedged'; Retry = @{ Max = 3; Delay = 0 } } }
-                    Processes = [hashtable]::Synchronized(@{ 'closing-1' = $proc })
+                    Items     = New-TestConcurrentDict @{ wedged = @{ Name = 'wedged'; Retry = @{ Max = 3; Delay = 0 } } }
+                    Processes = New-TestConcurrentDict @{ 'closing-1' = $proc }
                 }
             }
 
@@ -623,8 +634,8 @@ InModuleScope -ModuleName 'Pode' {
 
             $PodeContext = @{
                 Tasks = @{
-                    Items     = @{ wedged = @{ Name = 'wedged'; Retry = @{ Max = 3; Delay = 0 } } }
-                    Processes = [hashtable]::Synchronized(@{ 'fail-restart-1' = $proc })
+                    Items     = New-TestConcurrentDict @{ wedged = @{ Name = 'wedged'; Retry = @{ Max = 3; Delay = 0 } } }
+                    Processes = New-TestConcurrentDict @{ 'fail-restart-1' = $proc }
                 }
             }
 
@@ -653,7 +664,7 @@ InModuleScope -ModuleName 'Pode' {
 
                 $PodeContext = @{
                     Schedules = @{
-                        Processes = [hashtable]::Synchronized(@{ 'sched-1' = $proc })
+                        Processes = New-TestConcurrentDict @{ 'sched-1' = $proc }
                     }
                 }
 

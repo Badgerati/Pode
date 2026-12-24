@@ -6,7 +6,12 @@ function Find-PodeSchedule {
         $Name
     )
 
-    return $PodeContext.Schedules.Items[$Name]
+    $schedule = $null
+    if ($PodeContext.Schedules.Items.TryGetValue($Name, [ref]$schedule)) {
+        return $schedule
+    }
+
+    return $null
 }
 
 function Test-PodeSchedulesExist {
@@ -26,10 +31,10 @@ function Start-PodeScheduleRunspace {
 
             $now = [datetime]::UtcNow
 
-            foreach ($key in $PodeContext.Schedules.Processes.Keys.Clone()) {
+            foreach ($key in $PodeContext.Schedules.Processes.Keys) {
                 try {
-                    $process = $PodeContext.Schedules.Processes[$key]
-                    if ($null -eq $process) {
+                    $process = $null
+                    if (!$PodeContext.Schedules.Processes.TryGetValue($key, [ref]$process) -or ($null -eq $process)) {
                         continue
                     }
 
@@ -138,7 +143,7 @@ function Close-PodeScheduleInternal {
         return
     }
 
-    $null = $PodeContext.Schedules.Processes.Remove($Process.ID)
+    $null = $PodeContext.Schedules.Processes.TryRemove($Process.ID, [ref]$null)
 }
 
 <#
@@ -248,8 +253,8 @@ function Invoke-PodeInternalScheduleLogic {
             $expireTime = $createTime.AddSeconds($Schedule.Timeout.Value)
         }
         # add the schedule process
-        $PodeContext.Schedules.Processes[$processId] = @{
-            ID         = $processId
+        $process = @{
+            ID               = $processId
             Schedule         = $Schedule.Name
             Runspace         = $null
             CreateTime       = $createTime
@@ -261,12 +266,13 @@ function Invoke-PodeInternalScheduleLogic {
             StopRequested    = $false
             RemoveRequested  = $false
         }
+        $null = $PodeContext.Schedules.Processes.TryAdd($processId, $process)
 
         # start the schedule runspace
         $scriptblock = Get-PodeScheduleScriptBlock
         $runspace = Add-PodeRunspace -Type Schedules -Name $Schedule.Name -ScriptBlock $scriptblock -Parameters $parameters -PassThru
         # add runspace to process
-        $PodeContext.Schedules.Processes[$processId].Runspace = $runspace
+        $process.Runspace = $runspace
     }
     catch {
         $_ | Write-PodeErrorLog
@@ -279,8 +285,8 @@ function Get-PodeScheduleScriptBlock {
 
         try {
             # get the schedule process, error if not found
-            $process = $PodeContext.Schedules.Processes[$ProcessId]
-            if ($null -eq $process) {
+            $process = $null
+            if (!$PodeContext.Schedules.Processes.TryGetValue($ProcessId, [ref]$process) -or ($null -eq $process)) {
                 # Schedule process does not exist: $ProcessId
                 throw ($PodeLocale.scheduleProcessDoesNotExistExceptionMessage -f $ProcessId)
             }

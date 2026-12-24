@@ -125,14 +125,14 @@ function New-PodeContext {
 
     $ctx.Schedules = @{
         Enabled   = ($EnablePool -icontains 'schedules')
-        Items     = [hashtable]::Synchronized(@{})
-        Processes = [hashtable]::Synchronized(@{})
+        Items     = [System.Collections.Concurrent.ConcurrentDictionary[string, object]]::new([System.StringComparer]::InvariantCultureIgnoreCase)
+        Processes = [System.Collections.Concurrent.ConcurrentDictionary[string, object]]::new([System.StringComparer]::InvariantCultureIgnoreCase)
     }
 
     $ctx.Tasks = @{
         Enabled   = ($EnablePool -icontains 'tasks')
-        Items     = [hashtable]::Synchronized(@{})
-        Processes = [hashtable]::Synchronized(@{})
+        Items     = [System.Collections.Concurrent.ConcurrentDictionary[string, object]]::new([System.StringComparer]::InvariantCultureIgnoreCase)
+        Processes = [System.Collections.Concurrent.ConcurrentDictionary[string, object]]::new([System.StringComparer]::InvariantCultureIgnoreCase)
     }
 
     $ctx.Fim = @{

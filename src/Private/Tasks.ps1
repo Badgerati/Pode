@@ -18,11 +18,11 @@ function Start-PodeTaskHousekeeper {
             $now = [datetime]::UtcNow
 
             # loop through each process
-            foreach ($key in $PodeContext.Tasks.Processes.Keys.Clone()) {
+            foreach ($key in $PodeContext.Tasks.Processes.Keys) {
                 try {
                     # get the process
-                    $process = $PodeContext.Tasks.Processes[$key]
-                    if ($null -eq $process) {
+                    $process = $null
+                    if (!$PodeContext.Tasks.Processes.TryGetValue($key, [ref]$process) -or ($null -eq $process)) {
                         continue
                     }
 
@@ -44,7 +44,8 @@ function Start-PodeTaskHousekeeper {
                     }
 
                     # get the task
-                    $task = $PodeContext.Tasks.Items[$process.Task]
+                    $task = $null
+                    $null = $PodeContext.Tasks.Items.TryGetValue($process.Task, [ref]$task)
 
                     # if completed without the runner recording an outcome, record Completed via shared transition
                     if (($process.State -iin 'Pending', 'Running') -and ($null -ne $process.Runspace) -and $process.Runspace.Handler.IsCompleted) {
@@ -169,7 +170,8 @@ function Set-PodeTaskProcessOutcome {
 
         if ($State -ieq 'Failed') {
             $Process.Exception = $Exception
-            $task = $PodeContext.Tasks.Items[$Process.Task]
+            $task = $null
+            $null = $PodeContext.Tasks.Items.TryGetValue($Process.Task, [ref]$task)
             $delay = if ($null -ne $task) { [int]$task.Retry.Delay } else { 0 }
             $Process.Retry.From = $Time.AddMinutes($delay)
         }
@@ -274,7 +276,7 @@ function Close-PodeTaskInternal {
         }
 
         Close-PodeDisposable -Disposable $Process.Result
-        $null = $PodeContext.Tasks.Processes.Remove($Process.ID)
+        $null = $PodeContext.Tasks.Processes.TryRemove($Process.ID, [ref]$null)
     }
 
     if ($PassThru) {
@@ -331,7 +333,7 @@ function Invoke-PodeTaskInternal {
 
         # add task process
         $result = [System.Management.Automation.PSDataCollection[psobject]]::new()
-        $PodeContext.Tasks.Processes[$processId] = @{
+        $process = @{
             ID               = $processId
             Task             = $Task.Name
             Parameters       = $parameters
@@ -358,16 +360,17 @@ function Invoke-PodeTaskInternal {
             RestartRequested = $false
             Restarting       = $false
         }
+        $null = $PodeContext.Tasks.Processes.TryAdd($processId, $process)
 
         # start the task runspace
         $scriptblock = Get-PodeTaskScriptBlock
         $runspace = Add-PodeRunspace -Type Tasks -Name $Task.Name -ScriptBlock $scriptblock -Parameters $parameters -OutputStream $result -PassThru
 
         # add runspace to process
-        $PodeContext.Tasks.Processes[$processId].Runspace = $runspace
+        $process.Runspace = $runspace
 
         # return the task process
-        return $PodeContext.Tasks.Processes[$processId]
+        return $process
     }
     catch {
         $_ | Write-PodeErrorLog
@@ -383,8 +386,8 @@ function Restart-PodeTaskInternal {
 
     try {
         # get the process, and return if not found
-        $process = $PodeContext.Tasks.Processes[$ProcessId]
-        if ($null -eq $process) {
+        $process = $null
+        if (!$PodeContext.Tasks.Processes.TryGetValue($ProcessId, [ref]$process) -or ($null -eq $process)) {
             return
         }
 
@@ -415,7 +418,8 @@ function Restart-PodeTaskInternal {
 
     try {
         # get the task
-        $task = $PodeContext.Tasks.Items[$process.Task]
+        $task = $null
+        $null = $PodeContext.Tasks.Items.TryGetValue($process.Task, [ref]$task)
 
         # return if the task no longer exists or we have hit the max retries
         if (($null -eq $task) -or ($process.Retry.Count -ge $task.Retry.Max)) {
@@ -536,8 +540,8 @@ function Get-PodeTaskScriptBlock {
         param($ProcessId, $ArgumentList)
 
         try {
-            $process = $PodeContext.Tasks.Processes[$ProcessId]
-            if ($null -eq $process) {
+            $process = $null
+            if (!$PodeContext.Tasks.Processes.TryGetValue($ProcessId, [ref]$process) -or ($null -eq $process)) {
                 # Task process does not exist: $ProcessId
                 throw ($PodeLocale.taskProcessDoesNotExistExceptionMessage -f $ProcessId)
             }
@@ -562,8 +566,8 @@ function Get-PodeTaskScriptBlock {
             }
 
             # get the task, error if not found
-            $task = $PodeContext.Tasks.Items[$process.Task]
-            if ($null -eq $task) {
+            $task = $null
+            if (!$PodeContext.Tasks.Items.TryGetValue($process.Task, [ref]$task) -or ($null -eq $task)) {
                 # Task does not exist
                 throw ($PodeLocale.taskDoesNotExistExceptionMessage -f $process.Task)
             }

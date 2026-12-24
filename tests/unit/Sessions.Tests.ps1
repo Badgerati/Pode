@@ -264,7 +264,7 @@ InModuleScope -ModuleName 'Pode' {
     }
 
     Describe 'Get-PodeSessionInMemStore' {
-        It 'Returns a valid storage object' {
+        It 'Returns a valid storage object with a case-insensitive ConcurrentDictionary Memory store' {
             $store = Get-PodeSessionInMemStore
             $store | Should -Not -Be $null
 
@@ -273,15 +273,170 @@ InModuleScope -ModuleName 'Pode' {
             $members.Contains('Delete' ) | Should -Be $true
             $members.Contains('Get' ) | Should -Be $true
             $members.Contains('Set' ) | Should -Be $true
+
+            $store.Memory | Should -BeOfType 'System.Collections.Concurrent.ConcurrentDictionary[string, object]'
+        }
+
+        It 'Sets, gets, expires, and deletes sessions case-insensitively' {
+            $store = Get-PodeSessionInMemStore
+            $PodeContext = @{
+                Server = @{
+                    Sessions = @{
+                        Store = $store
+                        Info  = @{ Scope = @{ IsBrowser = $true } }
+                    }
+                }
+            }
+
+            $future = [datetime]::UtcNow.AddMinutes(10)
+            $past = [datetime]::UtcNow.AddMinutes(-1)
+
+            & $store.Set 'Session-1' @{ Counter = 1 } $future
+            (& $store.Get 'session-1').Counter | Should -Be 1
+            (& $store.Get 'missing') | Should -BeNullOrEmpty
+            (& $store.Get $null) | Should -BeNullOrEmpty
+
+            # overwrites existing entry (e.g. -Extend)
+            & $store.Set 'Session-1' @{ Counter = 2 } $future
+            (& $store.Get 'SESSION-1').Counter | Should -Be 2
+
+            # expired session is removed on Get
+            & $store.Set 'Expired-1' @{ Counter = 9 } $past
+            (& $store.Get 'Expired-1') | Should -BeNullOrEmpty
+            $store.Memory.ContainsKey('Expired-1') | Should -BeFalse
+
+            # Delete removes session
+            & $store.Delete 'session-1'
+            $store.Memory.ContainsKey('Session-1') | Should -BeFalse
+            { & $store.Delete $null } | Should -Not -Throw
         }
     }
 
     Describe 'Set-PodeSessionInMemClearDown' {
         It 'Adds a new schedule for clearing down' {
-            $PodeContext = @{ 'Schedules' = @{ Items = @{} } }
+            $PodeContext = @{
+                'Schedules' = @{
+                    Items = [System.Collections.Concurrent.ConcurrentDictionary[string, object]]::new([System.StringComparer]::InvariantCultureIgnoreCase)
+                }
+            }
             Set-PodeSessionInMemClearDown
             $PodeContext.Schedules.Items.Count | Should -Be 1
-            $PodeContext.Schedules.Items.Contains('__pode_session_inmem_cleanup__') | Should -Be $true
+            $PodeContext.Schedules.Items.ContainsKey('__pode_session_inmem_cleanup__') | Should -Be $true
+        }
+
+        It 'Removes expired and orphaned/expired-parent sessions while keeping valid ones' {
+            $store = Get-PodeSessionInMemStore
+            $PodeContext = @{
+                Server    = @{
+                    IsServerless = $false
+                    Sessions     = @{
+                        Store = $store
+                    }
+                }
+                Schedules = @{
+                    Items = [System.Collections.Concurrent.ConcurrentDictionary[string, object]]::new([System.StringComparer]::InvariantCultureIgnoreCase)
+                }
+            }
+
+            Set-PodeSessionInMemClearDown
+            $cleanupScript = $PodeContext.Schedules.Items['__pode_session_inmem_cleanup__'].Script
+
+            $future = [datetime]::UtcNow.AddMinutes(10)
+            $past = [datetime]::UtcNow.AddMinutes(-1)
+
+            & $store.Set 'valid-parent' @{ Metadata = @{} } $future
+            & $store.Set 'valid-child' @{ Metadata = @{ Parent = 'valid-parent' } } $future
+            & $store.Set 'expired-session' @{ Metadata = @{} } $past
+            & $store.Set 'orphaned-child' @{ Metadata = @{ Parent = 'missing-parent' } } $future
+            & $store.Set 'expired-parent' @{ Metadata = @{} } $past
+            & $store.Set 'child-of-expired-parent' @{ Metadata = @{ Parent = 'expired-parent' } } $future
+
+            & $cleanupScript
+
+            $store.Memory.ContainsKey('valid-parent') | Should -BeTrue
+            $store.Memory.ContainsKey('valid-child') | Should -BeTrue
+            $store.Memory.ContainsKey('expired-session') | Should -BeFalse
+            $store.Memory.ContainsKey('orphaned-child') | Should -BeFalse
+            $store.Memory.ContainsKey('expired-parent') | Should -BeFalse
+            $store.Memory.ContainsKey('child-of-expired-parent') | Should -BeFalse
+        }
+
+        It 'Does not throw Collection was modified under concurrent session writes during cleardown' {
+            $store = Get-PodeSessionInMemStore
+            $PodeContext = @{
+                Server    = @{
+                    IsServerless = $false
+                    Sessions     = @{
+                        Store = $store
+                    }
+                }
+                Schedules = @{
+                    Items = [System.Collections.Concurrent.ConcurrentDictionary[string, object]]::new([System.StringComparer]::InvariantCultureIgnoreCase)
+                }
+            }
+
+            Set-PodeSessionInMemClearDown
+            $cleanupScript = $PodeContext.Schedules.Items['__pode_session_inmem_cleanup__'].Script
+
+            $ctrl = [hashtable]::Synchronized(@{ Stop = $false })
+            $ps = $null
+            $handle = $null
+
+            try {
+                $ps = [powershell]::Create()
+                $null = $ps.AddScript({
+                        param($mem, $c)
+                        $i = 0
+                        while (!$c.Stop) {
+                            $expiry = if (($i % 3) -eq 0) { [datetime]::UtcNow.AddMinutes(-1) } else { [datetime]::UtcNow.AddMinutes(5) }
+                            $mem["s$($i % 80)"] = [hashtable]::Synchronized(@{
+                                    Data   = @{ Metadata = @{} }
+                                    Expiry = $expiry
+                                })
+                            if ($i -ge 80) {
+                                $null = $mem.TryRemove("s$(($i - 40) % 80)", [ref]$null)
+                            }
+                            $i++
+                            if (($i % 50) -eq 0) { $null = [System.Threading.Thread]::Yield() }
+                        }
+                    }).AddArgument($store.Memory).AddArgument($ctrl)
+                $handle = $ps.BeginInvoke()
+
+                $sw = [System.Diagnostics.Stopwatch]::StartNew()
+                while (($store.Memory.Count -lt 30) -and !$handle.IsCompleted -and ($sw.ElapsedMilliseconds -lt 5000)) {
+                    [System.Threading.Thread]::Sleep(5)
+                }
+
+                if ($handle.IsCompleted -and ($null -ne $ps.InvocationStateInfo.Reason)) {
+                    throw $ps.InvocationStateInfo.Reason
+                }
+
+                if ($ps.HadErrors) {
+                    throw "Writer runspace failed: $(($ps.Streams.Error | ForEach-Object { $_.ToString() }) -join '; ')"
+                }
+
+                $store.Memory.Count | Should -BeGreaterOrEqual 30
+
+                $errors = 0
+                for ($j = 0; $j -lt 300; $j++) {
+                    try {
+                        & $cleanupScript
+                    }
+                    catch {
+                        $errors++
+                    }
+                }
+                $errors | Should -Be 0
+            }
+            finally {
+                $ctrl.Stop = $true
+                if ($null -ne $handle) {
+                    $null = $handle.AsyncWaitHandle.WaitOne(5000)
+                }
+                if ($null -ne $ps) {
+                    $ps.Dispose()
+                }
+            }
         }
     }
 
