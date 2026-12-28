@@ -1131,6 +1131,9 @@ function Set-PodeWebConfiguration {
             }
             ValidateLast      = [bool]$Configuration.Static.ValidateLast
         }
+        BodyParsing      = @{
+            CaseInsensitiveJson = [bool]$Configuration.BodyParsing.CaseInsensitiveJson
+        }
         ErrorPages       = @{
             ShowExceptions      = [bool]$Configuration.ErrorPages.ShowExceptions
             StrictContentTyping = [bool]$Configuration.ErrorPages.StrictContentTyping

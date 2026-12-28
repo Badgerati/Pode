@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -348,6 +349,31 @@ namespace Pode.Utilities
             }
 
             return fileInfo;
+        }
+
+        // Convert only a freshly parsed JSON value. Reuse its arrays and reject ambiguous keys.
+        public static object ConvertJsonKeysToCaseInsensitive(object value)
+        {
+            if (value is IDictionary fields)
+            {
+                var result = new Hashtable(fields.Count, StringComparer.OrdinalIgnoreCase);
+                foreach (DictionaryEntry field in fields)
+                {
+                    result.Add(field.Key, ConvertJsonKeysToCaseInsensitive(field.Value));
+                }
+
+                return result;
+            }
+
+            if (value is object[] items)
+            {
+                for (int i = 0; i < items.Length; i++)
+                {
+                    items[i] = ConvertJsonKeysToCaseInsensitive(items[i]);
+                }
+            }
+
+            return value;
         }
 
         public static string RemoveBOM(string value)

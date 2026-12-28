@@ -10,6 +10,24 @@ Pode has inbuilt body/payload parsing on Requests, which by default can parse th
 
 This is useful however, there can be times when you might want to use a different JSON parsing library - or parse a completely different content type altogether! This is possible using the [`Add-PodeBodyParser`](../../../../Functions/Middleware/Add-PodeBodyParser) function.
 
+## Case-insensitive JSON keys
+
+On PowerShell 7 the built-in JSON parser treats `Email` and `email` as different keys by default. To accept either spelling in HTTP request bodies, add this setting to `server.psd1`.
+
+```powershell
+@{
+    Web = @{
+        BodyParsing = @{
+            CaseInsensitiveJson = $true
+        }
+    }
+}
+```
+
+With this option, `$WebEvent.Data.email` and `$WebEvent.Data.ContainsKey('email')` both find a field named `Email`. Lookup is case-insensitive in nested objects and arrays too. Keys keep their spelling, but object key order is not guaranteed. Arrays retain their order and shape, including empty and single-item arrays.
+
+If an object contains both `Email` and `email`, Pode returns HTTP 400 because the lookup would be ambiguous. Custom body parsers and Windows PowerShell 5.1 keep their existing behavior.
+
 ## Adding a Parser
 
 You can use the [`Add-PodeBodyParser`](../../../../Functions/Middleware/Add-PodeBodyParser) function to define a scriptblock that can parse the Request body for a specific content type. Any set parsers have a higher priority than the inbuilt ones, meaning if you define a parser for `application/json` then this will be used instead of the inbuilt one.

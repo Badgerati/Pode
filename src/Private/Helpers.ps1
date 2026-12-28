@@ -1532,7 +1532,10 @@ function ConvertFrom-PodeRequestContent {
 
         [Parameter()]
         [string]
-        $TransferEncoding
+        $TransferEncoding,
+
+        [switch]
+        $CaseInsensitiveJson
     )
 
     # get the requests content type
@@ -1593,11 +1596,15 @@ function ConvertFrom-PodeRequestContent {
     # run action for the content type
     switch ($ContentType) {
         { $_ -ilike '*/json' } {
-            if (Test-PodeIsPSCore) {
-                $Result.Data = ($Content | ConvertFrom-Json -AsHashtable)
+            if (!(Test-PodeIsPSCore)) {
+                $Result.Data = ($Content | ConvertFrom-Json)
+            }
+            elseif ($CaseInsensitiveJson) {
+                $json = $Content | ConvertFrom-Json -AsHashtable -NoEnumerate
+                $Result.Data = [PodeHelpers]::ConvertJsonKeysToCaseInsensitive($json)
             }
             else {
-                $Result.Data = ($Content | ConvertFrom-Json)
+                $Result.Data = ($Content | ConvertFrom-Json -AsHashtable)
             }
         }
 
