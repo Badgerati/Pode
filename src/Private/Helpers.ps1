@@ -2309,31 +2309,106 @@ function Find-PodeErrorPage {
         }
     }
 
-    # if we're using strict typing, attempt that, if we have a content type
-    if ($PodeContext.Server.Web.ErrorPages.StrictContentTyping -and ![string]::IsNullOrWhiteSpace($WebEvent.ContentType)) {
-        $path = Get-PodeErrorPage -Code $Code -ContentType $WebEvent.ContentType
-        if (![string]::IsNullOrWhiteSpace($path)) {
-            return @{ 'Path' = $path; 'ContentType' = $WebEvent.ContentType }
+    $types = @($PodeContext.Server.Web.ErrorPages.Default, 'text/html')
+    if ($PodeContext.Server.Web.ErrorPages.StrictContentTyping) {
+        # Serverless responses replace a header on Add, so keep any existing Vary values.
+        $vary = 'Accept'
+        if ($PodeContext.Server.IsServerless -and $WebEvent.Response.Headers['Vary']) {
+            $vary = "$($WebEvent.Response.Headers['Vary']), Accept"
+        }
+        Add-PodeHeader -Name 'Vary' -Value $vary
+        $types = @($WebEvent.ContentType) + $types
+        $accept = Get-PodeHeader -Name 'Accept'
+        if (![string]::IsNullOrWhiteSpace($accept) -and ($accept.Trim() -ne '*/*')) {
+            $types = Get-PodeAcceptedErrorType -Code $Code -Accept $accept -Fallback $types
         }
     }
 
-    # if we have a default defined, attempt that
-    if (!(Test-PodeIsEmpty $PodeContext.Server.Web.ErrorPages.Default)) {
-        $path = Get-PodeErrorPage -Code $Code -ContentType $PodeContext.Server.Web.ErrorPages.Default
-        if (![string]::IsNullOrWhiteSpace($path)) {
-            return @{ 'Path' = $path; 'ContentType' = $PodeContext.Server.Web.ErrorPages.Default }
+    foreach ($type in $types) {
+        if (![string]::IsNullOrWhiteSpace($type)) {
+            $path = Get-PodeErrorPage -Code $Code -ContentType $type
+            if (![string]::IsNullOrWhiteSpace($path)) {
+                return @{ 'Path' = $path; 'ContentType' = $type }
+            }
         }
-    }
-
-    # if there's still no error page, use default HTML logic
-    $type = Get-PodeContentType -Extension 'html'
-    $path = (Get-PodeErrorPage -Code $Code -ContentType $type)
-
-    if (![string]::IsNullOrWhiteSpace($path)) {
-        return @{ 'Path' = $path; 'ContentType' = $type }
     }
 
     return $null
+}
+
+function Get-PodeAcceptedErrorType {
+    param(
+        [int]
+        $Code,
+
+        [string]
+        $Accept,
+
+        [string[]]
+        $Fallback
+    )
+
+    # Let the HTTP parser handle parameters, quoted commas and quality weights.
+    $ranges = @{}
+    $message = [System.Net.Http.HttpRequestMessage]::new()
+    try {
+        if (!$message.Headers.Accept.TryParseAdd($Accept)) {
+            return $Fallback
+        }
+
+        foreach ($item in $message.Headers.Accept) {
+            $quality = $item.Quality
+            if (($null -eq $quality) -and ($item.Parameters.Name -inotcontains 'q')) {
+                $quality = 1.0
+            }
+
+            if (($quality -ge 0) -and ($quality -le 1) -and !$ranges.ContainsKey($item.MediaType)) {
+                $ranges[$item.MediaType] = @{ Quality = $quality; Order = $ranges.Count }
+            }
+        }
+    }
+    finally {
+        $message.Dispose()
+    }
+
+    if ($ranges.Count -eq 0) {
+        return $Fallback
+    }
+
+    # Probe server formats only, so a long Accept list cannot trigger a file search per entry.
+    $types = $Fallback + @('application/json', 'application/xml')
+    $errors = $PodeContext.Server.InbuiltDrives.errors
+    if (![string]::IsNullOrWhiteSpace($errors)) {
+        $types += @(foreach ($file in (Get-ChildItem -LiteralPath $errors -File)) {
+                if (($file.Name -imatch "^($Code|default)\.([^.]+)(\.[^.]+)?$") -and
+                    ($Matches[2] -inotin @('pode', $PodeContext.Server.ViewEngine.Extension))) {
+                    Get-PodeContentType -Extension $Matches[2] -DefaultIsNull
+                }
+            })
+    }
+
+    # An explicit media type overrides a broader wildcard, including an explicit q=0.
+    $seen = @{}
+    $ranked = foreach ($type in $types) {
+        $type = Split-PodeContentType -ContentType $type
+        if (!$type -or $seen.ContainsKey($type)) {
+            continue
+        }
+
+        $seen[$type] = $true
+        $keys = @($type, ($type.Split('/')[0] + '/*'), '*/*')
+        for ($i = 0; $i -lt $keys.Length; $i++) {
+            $range = $ranges[$keys[$i]]
+            if ($null -ne $range) {
+                if ($range.Quality -gt 0) {
+                    [pscustomobject]@{ Type = $type; Quality = $range.Quality; Rank = $i; Order = $range.Order; Index = $seen.Count }
+                }
+                break
+            }
+        }
+    }
+
+    return ($ranked | Sort-Object -Property @{ Expression = 'Quality'; Descending = $true }, Rank, Order, Index).Type
 }
 
 function Get-PodeErrorPage {

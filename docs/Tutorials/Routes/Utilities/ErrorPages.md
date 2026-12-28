@@ -178,9 +178,11 @@ For example, the following configuration in your `server.psd1` file would bind a
 
 #### Strict Typing
 
-You can enable strict content typing in the `server.psd1` file. When enabled, Pode will attempt to generate an error page that matches the route/request's content type.
+With strict content typing enabled, Pode uses the request's `Accept` header to choose an error page. A GET request with `Accept: application/json` can receive a JSON error even when it has no request body. A client posting JSON can ask for HTML with `Accept: text/html`.
 
-For example: if the request's `Content-Type` header is set to `application/json` (or you're using [route content types](../ContentTypes)), and you have strict content typing enabled, then Pode will attempt to use a JSON error page.
+Pode considers the available error pages, including custom formats, and honors quality weights and wildcards. For example, `application/json;q=0, */*` excludes JSON. If the client rules out every available format, Pode keeps the original status code without an error page.
+
+When `Accept` is missing, invalid or just `*/*`, Pode tries the route or request content type, the configured default and then HTML. Responses selected by strict typing include `Vary: Accept` so caches can distinguish formats.
 
 To enable strict content typing, you can use the following:
 
@@ -201,7 +203,7 @@ The content type that will used, when attempting to generate an error page, will
 1. A content type is supplied directly to the `status` function (via `-ContentType`).
 2. An error page content type is supplied directly to the `route` function (via `-ErrorType`).
 3. The route matches a pattern defined in the configuration file.
-4. Strict content typing is enabled in the configuration file.
+4. Strict content typing uses `Accept`, falling back to the route or request content type when no preference is supplied.
 5. A default error page content type is defined in the configuration file.
 6. use the default of HTML.
 
