@@ -1009,15 +1009,28 @@ function Get-PodeAuthWindowsLocalMethod {
     }
 }
 
+function Get-PodeAuthCloseHandleType {
+    [CmdletBinding()]
+    param()
+
+    # Add-Type returns the type an earlier call compiled from this same source.
+    return (Add-Type -Name Win32CloseHandle -PassThru -MemberDefinition @'
+            [DllImport("kernel32.dll", SetLastError = true)]
+            public static extern bool CloseHandle(IntPtr handle);
+'@)
+}
+
 function Get-PodeAuthWindowsADIISMethod {
     return {
         param($token, $options)
 
         # get the close handler
-        $win32Handler = Add-Type -Name Win32CloseHandle -PassThru -MemberDefinition @'
-            [DllImport("kernel32.dll", SetLastError = true)]
-            public static extern bool CloseHandle(IntPtr handle);
-'@
+        # On PowerShell 7 Add-PodeAuthIIS has compiled it once already.
+        # Fall back to the per-request path on Windows PowerShell or when registration failed.
+        $win32Handler = $options.CloseHandleType
+        if ($null -eq $win32Handler) {
+            $win32Handler = Get-PodeAuthCloseHandleType
+        }
 
         try {
             # parse the auth token and get the user
