@@ -309,7 +309,8 @@ function Get-PodeBodyMiddleware {
     return (Get-PodeInbuiltMiddleware -Name '__pode_mw_body_parsing__' -ScriptBlock {
             try {
                 # attempt to parse that data
-                $result = ConvertFrom-PodeRequestContent -Request $WebEvent.Request -ContentType $WebEvent.ContentType -TransferEncoding $WebEvent.TransferEncoding
+                $result = ConvertFrom-PodeRequestContent -Request $WebEvent.Request -ContentType $WebEvent.ContentType `
+                    -TransferEncoding $WebEvent.TransferEncoding -CaseInsensitiveJson:$PodeContext.Server.Web.BodyParsing.CaseInsensitiveJson
 
                 # set session data
                 $WebEvent.Data = $result.Data
