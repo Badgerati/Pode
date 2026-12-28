@@ -1567,7 +1567,7 @@ function Add-PodeLogTypeInternal {
         [Parameter(ParameterSetName = 'ScriptBlock')]
         [ValidateSet(1, 2)]
         [int]
-        $Version,
+        $Version = 1,
 
         [Parameter()]
         [Pode.Utilities.Logging.PodeLogFormat]
