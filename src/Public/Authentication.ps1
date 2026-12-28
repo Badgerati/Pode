@@ -1799,6 +1799,18 @@ function Add-PodeAuthIIS {
         }
     }
 
+    # Register the type before concurrent requests can race to compile it on PowerShell 7.
+    # Keep the existing per-request fallback if compilation fails.
+    $schemeArgs.CloseHandleType = $null
+    if (Test-PodeIsPSCore) {
+        try {
+            $schemeArgs.CloseHandleType = Get-PodeAuthCloseHandleType -ErrorAction Stop
+        }
+        catch {
+            $schemeArgs.CloseHandleType = $null
+        }
+    }
+
     $scheme | Add-PodeAuth `
         -Name $Name `
         -ScriptBlock $method `
