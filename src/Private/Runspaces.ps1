@@ -283,15 +283,47 @@ function Close-PodeRunspace {
 
             # dispose of schedule runspaces
             if ($PodeContext.Schedules.Processes.Count -gt 0) {
-                foreach ($key in $PodeContext.Schedules.Processes.Keys.Clone()) {
-                    Close-PodeScheduleInternal -Process $PodeContext.Schedules.Processes[$key]
+                foreach ($key in $PodeContext.Schedules.Processes.Keys) {
+                    $process = $null
+                    if ($PodeContext.Schedules.Processes.TryGetValue($key, [ref]$process)) {
+                        Close-PodeScheduleInternal -Process $process
+                    }
                 }
             }
 
             # dispose of task runspaces
             if ($PodeContext.Tasks.Processes.Count -gt 0) {
-                foreach ($key in $PodeContext.Tasks.Processes.Keys.Clone()) {
-                    Close-PodeTaskInternal -Process $PodeContext.Tasks.Processes[$key]
+                foreach ($key in $PodeContext.Tasks.Processes.Keys) {
+                    $process = $null
+                    if ($PodeContext.Tasks.Processes.TryGetValue($key, [ref]$process)) {
+                        Close-PodeTaskInternal -Process $process
+                    }
+                }
+            }
+
+            # briefly wait for any stopping schedule/task pipelines to finish and dispose before tearing down pools
+            if (($PodeContext.Schedules.Processes.Count -gt 0) -or ($PodeContext.Tasks.Processes.Count -gt 0)) {
+                $drainDeadline = [datetime]::UtcNow.AddSeconds(2)
+                while ((($PodeContext.Schedules.Processes.Count -gt 0) -or ($PodeContext.Tasks.Processes.Count -gt 0)) -and ([datetime]::UtcNow -lt $drainDeadline)) {
+                    Start-Sleep -Milliseconds 100
+
+                    if ($PodeContext.Schedules.Processes.Count -gt 0) {
+                        foreach ($key in $PodeContext.Schedules.Processes.Keys) {
+                            $process = $null
+                            if ($PodeContext.Schedules.Processes.TryGetValue($key, [ref]$process)) {
+                                Close-PodeScheduleInternal -Process $process
+                            }
+                        }
+                    }
+
+                    if ($PodeContext.Tasks.Processes.Count -gt 0) {
+                        foreach ($key in $PodeContext.Tasks.Processes.Keys) {
+                            $process = $null
+                            if ($PodeContext.Tasks.Processes.TryGetValue($key, [ref]$process)) {
+                                Close-PodeTaskInternal -Process $process
+                            }
+                        }
+                    }
                 }
             }
 
@@ -302,6 +334,25 @@ function Close-PodeRunspace {
         # close/dispose the runspace pools
         if ($ClosePool) {
             Close-PodeRunspacePool
+
+            # final sweep for any schedule/task pipelines that finished while pools were closing
+            if (($null -ne $PodeContext.Schedules) -and ($null -ne $PodeContext.Schedules.Processes) -and ($PodeContext.Schedules.Processes.Count -gt 0)) {
+                foreach ($key in $PodeContext.Schedules.Processes.Keys) {
+                    $process = $null
+                    if ($PodeContext.Schedules.Processes.TryGetValue($key, [ref]$process)) {
+                        Close-PodeScheduleInternal -Process $process
+                    }
+                }
+            }
+
+            if (($null -ne $PodeContext.Tasks) -and ($null -ne $PodeContext.Tasks.Processes) -and ($PodeContext.Tasks.Processes.Count -gt 0)) {
+                foreach ($key in $PodeContext.Tasks.Processes.Keys) {
+                    $process = $null
+                    if ($PodeContext.Tasks.Processes.TryGetValue($key, [ref]$process)) {
+                        Close-PodeTaskInternal -Process $process
+                    }
+                }
+            }
         }
 
         # Check for and throw runspace errors if any occurred during disposal.
@@ -422,4 +473,195 @@ function Test-PodeRunspace {
     )
 
     return (Get-PodeRunspace -Type $Type -Name $Name).Count -gt 0
+}
+
+<#
+.SYNOPSIS
+    Tests whether a runspace PowerShell pipeline has finished executing.
+
+.DESCRIPTION
+    Checks the async handler and pipeline InvocationStateInfo (treating already-disposed pipelines as ended)
+    to determine whether a background Task or Schedule pipeline can be safely disposed without blocking.
+
+.PARAMETER Pipeline
+    The PowerShell pipeline instance.
+
+.PARAMETER Handler
+    The IAsyncResult returned by BeginInvoke().
+
+.OUTPUTS
+    [bool] True if the pipeline has ended or is null/disposed; otherwise false.
+#>
+function Test-PodePipelineEnded {
+    [CmdletBinding()]
+    [OutputType([bool])]
+    param(
+        [Parameter()]
+        $Pipeline,
+
+        [Parameter()]
+        $Handler
+    )
+
+    if (($null -ne $Handler) -and [bool]$Handler.IsCompleted) {
+        return $true
+    }
+
+    if ($null -eq $Pipeline) {
+        return $true
+    }
+
+    try {
+        return ($Pipeline.InvocationStateInfo.State -iin 'Completed', 'Failed', 'Stopped', 'Disconnected', 'NotStarted')
+    }
+    catch [System.ObjectDisposedException] {
+        return $true
+    }
+}
+
+<#
+.SYNOPSIS
+    Stops and disposes a Task or Schedule process pipeline without blocking.
+
+.DESCRIPTION
+    Requests asynchronous stop via BeginStop() if the pipeline is still running, defers disposal
+    (marking RemoveRequested unless -Keep is supplied) if the pipeline has not yet ended, and
+    disposes the pipeline exactly once after it has ended.
+
+.PARAMETER Process
+    The Task or Schedule process hashtable containing Runspace, PipelineDisposed, StopRequested, and RemoveRequested.
+
+.PARAMETER Keep
+    If supplied, does not mark RemoveRequested when the pipeline is still stopping, and skips
+    closing stateful processes that are no longer in a terminal state (Completed or Failed).
+
+.OUTPUTS
+    [bool] True if the pipeline has ended and been disposed (or was already absent/disposed);
+    false if Process is null, the pipeline is still stopping, -Keep was supplied for a non-terminal
+    process, or Process.Runspace was concurrently replaced.
+#>
+function Close-PodeRunspacePipeline {
+    [CmdletBinding()]
+    [OutputType([bool])]
+    param(
+        [Parameter()]
+        [hashtable]
+        $Process,
+
+        [switch]
+        $Keep
+    )
+
+    if ($null -eq $Process) {
+        return $false
+    }
+
+    $pipeline = $null
+    $handler = $null
+    $alreadyDisposed = $false
+    [System.Threading.Monitor]::Enter($Process)
+    try {
+        # when -Keep is set on a stateful task process, only close if still terminal so a stale
+        # housekeeper call cannot stop or dispose a manually restarted Pending/Running pipeline
+        if ($Keep -and $Process.ContainsKey('State') -and ($Process.State -inotin 'Completed', 'Failed')) {
+            return $false
+        }
+
+        $alreadyDisposed = [bool]$Process.PipelineDisposed
+        if (!$alreadyDisposed -and ($null -ne $Process.Runspace)) {
+            $pipeline = $Process.Runspace.Pipeline
+            $handler = $Process.Runspace.Handler
+        }
+    }
+    finally {
+        [System.Threading.Monitor]::Exit($Process)
+    }
+
+    if (($null -ne $pipeline) -and !$alreadyDisposed) {
+        # check whether the pipeline has already ended before requesting a stop,
+        # so completed processes reaped after retention aren't stamped StopRequested
+        $ended = Test-PodePipelineEnded -Pipeline $pipeline -Handler $handler
+
+        if (!$ended) {
+            $shouldStop = $false
+            $swapped = $false
+            [System.Threading.Monitor]::Enter($Process)
+            try {
+                if (($null -eq $Process.Runspace) -or ![object]::ReferenceEquals($Process.Runspace.Pipeline, $pipeline)) {
+                    $swapped = $true
+                    if (!$Keep) {
+                        $Process.RemoveRequested = $true
+                    }
+                }
+                elseif (!$Process.PipelineDisposed -and !$Process.StopRequested) {
+                    $Process.StopRequested = $true
+                    $shouldStop = $true
+                }
+            }
+            finally {
+                [System.Threading.Monitor]::Exit($Process)
+            }
+
+            if ($swapped) {
+                return $false
+            }
+
+            if ($shouldStop) {
+                try {
+                    if ($pipeline.InvocationStateInfo.State -eq 'Running') {
+                        $null = $pipeline.BeginStop($null, $null)
+                    }
+                }
+                catch {
+                    # already stopping, completed or disposed
+                    $null = $_
+                }
+            }
+
+            $ended = Test-PodePipelineEnded -Pipeline $pipeline -Handler $handler
+
+            if (!$ended) {
+                if (!$Keep) {
+                    [System.Threading.Monitor]::Enter($Process)
+                    try {
+                        $Process.RemoveRequested = $true
+                    }
+                    finally {
+                        [System.Threading.Monitor]::Exit($Process)
+                    }
+                }
+
+                return $false
+            }
+        }
+
+        $shouldDispose = $false
+        $swapped = $false
+        [System.Threading.Monitor]::Enter($Process)
+        try {
+            if (($null -eq $Process.Runspace) -or ![object]::ReferenceEquals($Process.Runspace.Pipeline, $pipeline)) {
+                $swapped = $true
+                if (!$Keep) {
+                    $Process.RemoveRequested = $true
+                }
+            }
+            elseif (!$Process.PipelineDisposed) {
+                $Process.PipelineDisposed = $true
+                $shouldDispose = $true
+            }
+        }
+        finally {
+            [System.Threading.Monitor]::Exit($Process)
+        }
+
+        if ($swapped) {
+            return $false
+        }
+
+        if ($shouldDispose) {
+            Close-PodeDisposable -Disposable $pipeline
+        }
+    }
+
+    return $true
 }

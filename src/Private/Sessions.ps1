@@ -136,17 +136,39 @@ function Revoke-PodeSession {
     Remove-PodeSessionInternal
 }
 
+function Get-PodeSessionDataHash {
+    if (($null -eq $WebEvent.Session.Data) -or ($WebEvent.Session.Data.Count -eq 0)) {
+        $WebEvent.Session.Data = [hashtable]::Synchronized(@{})
+    }
+
+    # Every concurrent request on the same session shares this one Data hashtable. Synchronized()
+    # only guards individual operations, not enumeration, and ConvertTo-Json enumerates - so a write
+    # from another request mid-serialisation throws "Collection was modified; enumeration operation
+    # may not execute". .NET requires the caller to hold SyncRoot for the whole enumeration.
+    $data = $WebEvent.Session.Data
+    if ($null -ne $data.SyncRoot) {
+        [System.Threading.Monitor]::Enter($data.SyncRoot)
+        try {
+            $json = ConvertTo-Json -InputObject $data -Depth 10 -Compress
+        }
+        finally {
+            [System.Threading.Monitor]::Exit($data.SyncRoot)
+        }
+    }
+    else {
+        $json = ConvertTo-Json -InputObject $data -Depth 10 -Compress
+    }
+
+    return (Invoke-PodeSHA256Hash -Value $json)
+}
+
 function Set-PodeSessionDataHash {
     if ($null -eq $WebEvent.Session) {
         # No session available to calculate data hash
         throw ($PodeLocale.noSessionToCalculateDataHashExceptionMessage)
     }
 
-    if (($null -eq $WebEvent.Session.Data) -or ($WebEvent.Session.Data.Count -eq 0)) {
-        $WebEvent.Session.Data = [hashtable]::Synchronized(@{})
-    }
-
-    $WebEvent.Session.DataHash = Invoke-PodeSHA256Hash -Value (ConvertTo-Json -InputObject $WebEvent.Session.Data -Depth 10 -Compress)
+    $WebEvent.Session.DataHash = Get-PodeSessionDataHash
 }
 
 function Test-PodeSessionDataHash {
@@ -158,12 +180,7 @@ function Test-PodeSessionDataHash {
         return $false
     }
 
-    if (($null -eq $WebEvent.Session.Data) -or ($WebEvent.Session.Data.Count -eq 0)) {
-        $WebEvent.Session.Data = [hashtable]::Synchronized(@{})
-    }
-
-    $hash = Invoke-PodeSHA256Hash -Value (ConvertTo-Json -InputObject $WebEvent.Session.Data -Depth 10 -Compress)
-    return $WebEvent.Session.DataHash -eq $hash
+    return ($WebEvent.Session.DataHash -eq (Get-PodeSessionDataHash))
 }
 
 function Save-PodeSessionInternal {
@@ -235,12 +252,14 @@ function Get-PodeSessionInMemStore {
     $store = [psobject]::new()
 
     # add in-mem storage
-    $store | Add-Member -MemberType NoteProperty -Name Memory -Value ([hashtable]::Synchronized(@{}))
+    $store | Add-Member -MemberType NoteProperty -Name Memory -Value ([System.Collections.Concurrent.ConcurrentDictionary[string, object]]::new([System.StringComparer]::InvariantCultureIgnoreCase))
 
     # delete a sessionId and data
     $store | Add-Member -MemberType NoteProperty -Name Delete -Value {
         param($sessionId)
-        $null = $PodeContext.Server.Sessions.Store.Memory.Remove($sessionId)
+        if (![string]::IsNullOrEmpty($sessionId)) {
+            $null = $PodeContext.Server.Sessions.Store.Memory.TryRemove($sessionId, [ref]$null)
+        }
         if (!$PodeContext.Server.Sessions.Info.Scope.IsBrowser) {
             Invoke-PodeSchedule -Name '__pode_session_inmem_cleanup__'
         }
@@ -250,11 +269,14 @@ function Get-PodeSessionInMemStore {
     $store | Add-Member -MemberType NoteProperty -Name Get -Value {
         param($sessionId)
 
-        $s = $PodeContext.Server.Sessions.Store.Memory[$sessionId]
+        $s = $null
+        if ([string]::IsNullOrEmpty($sessionId) -or !$PodeContext.Server.Sessions.Store.Memory.TryGetValue($sessionId, [ref]$s) -or ($null -eq $s)) {
+            return $null
+        }
 
-        # if expire, remove
-        if (($null -ne $s) -and ($s.Expiry -lt [DateTime]::UtcNow)) {
-            $null = $PodeContext.Server.Sessions.Store.Memory.Remove($sessionId)
+        # if expired, remove
+        if ($s.Expiry -lt [DateTime]::UtcNow) {
+            $null = $PodeContext.Server.Sessions.Store.Memory.TryRemove($sessionId, [ref]$null)
             return $null
         }
 
@@ -290,17 +312,25 @@ function Set-PodeSessionInMemClearDown {
 
         # remove sessions that have expired, or where the parent is gone
         $now = [DateTime]::UtcNow
-        foreach ($key in $store.Memory.Keys.Clone()) {
+        foreach ($key in $store.Memory.Keys) {
+            $session = $null
+            if (!$store.Memory.TryGetValue($key, [ref]$session) -or ($null -eq $session)) {
+                continue
+            }
+
             # expired
-            if ($store.Memory[$key].Expiry -lt $now) {
-                $null = $store.Memory.Remove($key)
+            if ($session.Expiry -lt $now) {
+                $null = $store.Memory.TryRemove($key, [ref]$null)
                 continue
             }
 
             # parent check - gone/expired
-            $parentKey = $store.Memory[$key].Data.Metadata.Parent
-            if ($parentKey -and (!$store.Memory.ContainsKey($parentKey) -or ($store.Memory[$parentKey].Expiry -lt $now))) {
-                $null = $store.Memory.Remove($key)
+            $parentKey = $session.Data.Metadata.Parent
+            if ($parentKey) {
+                $parent = $null
+                if (!$store.Memory.TryGetValue($parentKey, [ref]$parent) -or ($null -eq $parent) -or ($parent.Expiry -lt $now)) {
+                    $null = $store.Memory.TryRemove($key, [ref]$null)
+                }
             }
         }
     }

@@ -353,4 +353,7 @@
     loggingApiMethodHeadersNotHashtableExceptionMessage               = 'Los encabezados devueltos por el scriptblock de encabezados de la API de registro no son una tabla hash.'
     nonEmptyScriptBlockRequiredForCustomSerialisationExceptionMessage = 'Se requiere un ScriptBlock no vacío para el formato de serialización de registro personalizado.'
     nonEmptyScriptBlockRequiredForCustomLogExceptionMessage           = 'Se requiere un ScriptBlock no vacío para el formato de registro personalizado.'
+    oauth2RedirectAllowedHostsRequiredExceptionMessage                = "OAuth2 requires 'RedirectAllowedHosts' to be supplied when using 'RedirectFromRequest'."
+    oauth2RedirectBaseUrlAndFromRequestConflictExceptionMessage       = "OAuth2 cannot use both 'RedirectBaseUrl' and 'RedirectFromRequest' together."
+    oauth2InvalidRedirectBaseUrlExceptionMessage                      = "OAuth2 'RedirectBaseUrl' must be a valid absolute http or https URL: {0}"
 }

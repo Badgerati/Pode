@@ -1304,9 +1304,8 @@ function Start-PodeLoggingRunspace {
                         $result = Invoke-PodeScriptBlock -ScriptBlock $logType.ScriptBlock -Arguments $_args -UsingVariables $logType.UsingVariables -Return -Splat
                     }
 
-                    # little sleep if no transform result, to help lower cpu
+                    # skip if no transform result
                     if ($null -eq $result) {
-                        Start-Sleep -Milliseconds 100
                         continue
                     }
 
@@ -1350,9 +1349,6 @@ function Start-PodeLoggingRunspace {
 
                     # push Log Item to each Log Method for the Log Type
                     Push-PodeLogItem -LogEvent $logEvent -LogType $logType -Message $result
-
-                    # small sleep to lower cpu usage when there are lots of logs to process
-                    Start-Sleep -Milliseconds 100
                 }
                 catch [System.OperationCanceledException] {
                     $_ | Write-PodeErrorLog -Level Debug

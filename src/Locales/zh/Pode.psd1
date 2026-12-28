@@ -353,4 +353,7 @@
     loggingApiMethodHeadersNotHashtableExceptionMessage               = '日志 API 头脚本块返回的头不是哈希表。'
     nonEmptyScriptBlockRequiredForCustomSerialisationExceptionMessage = '自定义日志序列化格式需要一个非空的 ScriptBlock。'
     nonEmptyScriptBlockRequiredForCustomLogExceptionMessage           = '自定义日志格式需要一个非空的 ScriptBlock。'
+    oauth2RedirectAllowedHostsRequiredExceptionMessage                = "OAuth2 requires 'RedirectAllowedHosts' to be supplied when using 'RedirectFromRequest'."
+    oauth2RedirectBaseUrlAndFromRequestConflictExceptionMessage       = "OAuth2 cannot use both 'RedirectBaseUrl' and 'RedirectFromRequest' together."
+    oauth2InvalidRedirectBaseUrlExceptionMessage                      = "OAuth2 'RedirectBaseUrl' must be a valid absolute http or https URL: {0}"
 }

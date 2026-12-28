@@ -129,7 +129,7 @@ function Get-PodeAuthOAuth2Type {
 
                 # otherwise, set query for auth_code
                 else {
-                    $redirectUrl = Get-PodeOAuth2RedirectHost -RedirectUrl $options.Urls.Redirect
+                    $redirectUrl = Get-PodeOAuth2RedirectHost -RedirectUrl $options.Urls.Redirect -Options $options
                     $body += "&code=$($WebEvent.Query['code'])"
                     $body += "&redirect_uri=$([System.Web.HttpUtility]::UrlEncode($redirectUrl))"
                 }
@@ -201,7 +201,7 @@ function Get-PodeAuthOAuth2Type {
         # redirect to the authUrl - only if no inner scheme supplied
         if (!$hasInnerScheme) {
             # get the redirectUrl
-            $redirectUrl = Get-PodeOAuth2RedirectHost -RedirectUrl $options.Urls.Redirect
+            $redirectUrl = Get-PodeOAuth2RedirectHost -RedirectUrl $options.Urls.Redirect -Options $options
 
             # add authUrl query params
             $query = "client_id=$($options.Client.ID)"
@@ -259,20 +259,57 @@ function Get-PodeOAuth2RedirectHost {
     param(
         [Parameter()]
         [string]
-        $RedirectUrl
+        $RedirectUrl,
+
+        [Parameter()]
+        [hashtable]
+        $Options
     )
 
     if ($RedirectUrl.StartsWith('/')) {
-        if ($PodeContext.Server.IsIIS -or $PodeContext.Server.IsHeroku) {
-            $protocol = Get-PodeHeader -Name 'X-Forwarded-Proto'
-            if ([string]::IsNullOrWhiteSpace($protocol)) {
-                $protocol = 'https'
+        $domain = $null
+        $redirectOpts = if ($null -ne $Options) { $Options.Redirect } else { $null }
+
+        if (($null -ne $redirectOpts) -and ![string]::IsNullOrWhiteSpace($redirectOpts.BaseUrl)) {
+            $domain = $redirectOpts.BaseUrl
+        }
+        elseif (($null -ne $redirectOpts) -and $redirectOpts.FromRequest -and ($null -ne $WebEvent.Request.Url)) {
+            $url = $WebEvent.Request.Url
+            $parsedIp = $null
+            $canonicalHost = $url.Host
+            $canonicalBare = $url.DnsSafeHost
+
+            if ([System.Net.IPAddress]::TryParse($url.DnsSafeHost, [ref]$parsedIp) -and ($parsedIp.AddressFamily -eq [System.Net.Sockets.AddressFamily]::InterNetworkV6)) {
+                $canonicalBare = $parsedIp.ToString()
+                $canonicalHost = "[$($canonicalBare)]"
             }
 
-            $domain = "$($protocol)://$($WebEvent.Request.Host)"
+            $canonicalAuthority = if ($url.IsDefaultPort) { $canonicalHost } else { "$($canonicalHost):$($url.Port)" }
+
+            if (($null -ne $redirectOpts.AllowedHosts) -and (
+                    ($redirectOpts.AllowedHosts -icontains $canonicalAuthority) -or
+                    ($redirectOpts.AllowedHosts -icontains $canonicalHost) -or
+                    ($redirectOpts.AllowedHosts -icontains $canonicalBare) -or
+                    ($redirectOpts.AllowedHosts -icontains $url.Authority) -or
+                    ($redirectOpts.AllowedHosts -icontains $url.Host) -or
+                    ($redirectOpts.AllowedHosts -icontains $url.DnsSafeHost)
+                )) {
+                $domain = "$($url.Scheme)://$($canonicalAuthority)"
+            }
         }
-        else {
-            $domain = Get-PodeEndpointUrl
+
+        if ([string]::IsNullOrWhiteSpace($domain)) {
+            if ($PodeContext.Server.IsIIS -or $PodeContext.Server.IsHeroku) {
+                $protocol = Get-PodeHeader -Name 'X-Forwarded-Proto'
+                if ([string]::IsNullOrWhiteSpace($protocol)) {
+                    $protocol = 'https'
+                }
+
+                $domain = "$($protocol)://$($WebEvent.Request.Host)"
+            }
+            else {
+                $domain = Get-PodeEndpointUrl
+            }
         }
 
         $RedirectUrl = "$($domain.TrimEnd('/'))$($RedirectUrl)"

@@ -4,10 +4,22 @@ Pode has a Docker image that you can use to host your server, for instructions o
 
 The images use .NET SDK 10.0 with PowerShell v7.6 bundled, on either an Ubuntu Resolute (default), Alpine 3.23, or ARM32 image.
 
-## Images
+## Server
 
-!!! info
-    The server script used below can be found in the [`examples/web-pages-docker.ps1`](https://github.com/Badgerati/Pode/blob/develop/examples/web-pages-docker.ps1) directory in the repo.
+The Dockerfiles below run a server script called `server.ps1`, which should be in the same directory as your Dockerfile. A simple example of this script could be as follows:
+
+```powershell
+Start-PodeServer {
+    # listen on all addresses, so the server can be reached from outside of the container
+    Add-PodeEndpoint -Address 0.0.0.0 -Port 8085 -Protocol Http
+
+    Add-PodeRoute -Method Get -Path '/' -ScriptBlock {
+        Write-PodeTextResponse -Value 'Hello, world!'
+    }
+}
+```
+
+## Images
 
 ### Default
 
@@ -27,7 +39,7 @@ COPY . /usr/src/app/
 EXPOSE 8085
 
 # run the server
-CMD [ "pwsh", "-c", "cd /usr/src/app; ./web-pages-docker.ps1" ]
+CMD [ "pwsh", "-c", "cd /usr/src/app; ./server.ps1" ]
 ```
 
 ### Alpine
@@ -48,7 +60,7 @@ COPY . /usr/src/app/
 EXPOSE 8085
 
 # run the server
-CMD [ "pwsh", "-c", "cd /usr/src/app; ./web-pages-docker.ps1" ]
+CMD [ "pwsh", "-c", "cd /usr/src/app; ./server.ps1" ]
 ```
 
 ### ARM32
@@ -69,7 +81,7 @@ COPY . /usr/src/app/
 EXPOSE 8085
 
 # run the server
-CMD [ "pwsh", "-c", "cd /usr/src/app; ./web-pages-docker.ps1" ]
+CMD [ "pwsh", "-c", "cd /usr/src/app; ./server.ps1" ]
 ```
 
 ## Build and Run

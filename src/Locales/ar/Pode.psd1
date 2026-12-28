@@ -353,4 +353,7 @@
     loggingApiMethodHeadersNotHashtableExceptionMessage               = 'الرؤوس التي تم إرجاعها من كتلة رؤوس API للتسجيل ليست جدول تجزئة.'
     nonEmptyScriptBlockRequiredForCustomSerialisationExceptionMessage = 'مطلوب ScriptBlock غير فارغ لتنسيق التسلسل المخصص للتسجيل.'
     nonEmptyScriptBlockRequiredForCustomLogExceptionMessage           = 'مطلوب ScriptBlock غير فارغ لتنسيق السجل المخصص.'
+    oauth2RedirectAllowedHostsRequiredExceptionMessage                = "OAuth2 requires 'RedirectAllowedHosts' to be supplied when using 'RedirectFromRequest'."
+    oauth2RedirectBaseUrlAndFromRequestConflictExceptionMessage       = "OAuth2 cannot use both 'RedirectBaseUrl' and 'RedirectFromRequest' together."
+    oauth2InvalidRedirectBaseUrlExceptionMessage                      = "OAuth2 'RedirectBaseUrl' must be a valid absolute http or https URL: {0}"
 }

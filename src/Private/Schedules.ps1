@@ -6,7 +6,12 @@ function Find-PodeSchedule {
         $Name
     )
 
-    return $PodeContext.Schedules.Items[$Name]
+    $schedule = $null
+    if ($PodeContext.Schedules.Items.TryGetValue($Name, [ref]$schedule)) {
+        return $schedule
+    }
+
+    return $null
 }
 
 function Test-PodeSchedulesExist {
@@ -26,15 +31,15 @@ function Start-PodeScheduleRunspace {
 
             $now = [datetime]::UtcNow
 
-            foreach ($key in $PodeContext.Schedules.Processes.Keys.Clone()) {
+            foreach ($key in $PodeContext.Schedules.Processes.Keys) {
                 try {
-                    $process = $PodeContext.Schedules.Processes[$key]
-                    if ($null -eq $process) {
+                    $process = $null
+                    if (!$PodeContext.Schedules.Processes.TryGetValue($key, [ref]$process) -or ($null -eq $process)) {
                         continue
                     }
 
-                    # if it's completed or expired, dispose and remove
-                    if ($process.Runspace.Handler.IsCompleted -or ($process.ExpireTime -lt $now)) {
+                    # if it's completed, expired, or awaiting removal, request stop and dispose once ended
+                    if ($process.RemoveRequested -or $process.Runspace.Handler.IsCompleted -or ($process.ExpireTime -lt $now)) {
                         Close-PodeScheduleInternal -Process $process
                     }
                 }
@@ -134,8 +139,11 @@ function Close-PodeScheduleInternal {
         return
     }
 
-    Close-PodeDisposable -Disposable $Process.Runspace.Pipeline
-    $null = $PodeContext.Schedules.Processes.Remove($Process.ID)
+    if (!(Close-PodeRunspacePipeline -Process $Process)) {
+        return
+    }
+
+    $null = $PodeContext.Schedules.Processes.TryRemove($Process.ID, [ref]$null)
 }
 
 <#
@@ -245,22 +253,26 @@ function Invoke-PodeInternalScheduleLogic {
             $expireTime = $createTime.AddSeconds($Schedule.Timeout.Value)
         }
         # add the schedule process
-        $PodeContext.Schedules.Processes[$processId] = @{
-            ID         = $processId
-            Schedule   = $Schedule.Name
-            Runspace   = $null
-            CreateTime = $createTime
-            StartTime  = $null
-            ExpireTime = $expireTime
-            Timeout    = $Schedule.Timeout
-            State      = 'Pending'
+        $process = @{
+            ID               = $processId
+            Schedule         = $Schedule.Name
+            Runspace         = $null
+            CreateTime       = $createTime
+            StartTime        = $null
+            ExpireTime       = $expireTime
+            Timeout          = $Schedule.Timeout
+            State            = 'Pending'
+            PipelineDisposed = $false
+            StopRequested    = $false
+            RemoveRequested  = $false
         }
+        $null = $PodeContext.Schedules.Processes.TryAdd($processId, $process)
 
         # start the schedule runspace
         $scriptblock = Get-PodeScheduleScriptBlock
         $runspace = Add-PodeRunspace -Type Schedules -Name $Schedule.Name -ScriptBlock $scriptblock -Parameters $parameters -PassThru
         # add runspace to process
-        $PodeContext.Schedules.Processes[$processId].Runspace = $runspace
+        $process.Runspace = $runspace
     }
     catch {
         $_ | Write-PodeErrorLog
@@ -273,8 +285,8 @@ function Get-PodeScheduleScriptBlock {
 
         try {
             # get the schedule process, error if not found
-            $process = $PodeContext.Schedules.Processes[$ProcessId]
-            if ($null -eq $process) {
+            $process = $null
+            if (!$PodeContext.Schedules.Processes.TryGetValue($ProcessId, [ref]$process) -or ($null -eq $process)) {
                 # Schedule process does not exist: $ProcessId
                 throw ($PodeLocale.scheduleProcessDoesNotExistExceptionMessage -f $ProcessId)
             }
@@ -340,7 +352,6 @@ function Get-PodeScheduleScriptBlock {
         }
         finally {
             Reset-PodeRunspaceName
-            Invoke-PodeGC
         }
     }
 }

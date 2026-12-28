@@ -117,8 +117,7 @@ function Add-PodeTask {
     $ScriptBlock, $usingVars = Convert-PodeScopedVariables -ScriptBlock $ScriptBlock -PSSession $PSCmdlet.SessionState
 
     # add the task
-    $PodeContext.Tasks.Enabled = $true
-    $PodeContext.Tasks.Items[$Name] = @{
+    $task = @{
         Name           = $Name
         Script         = $ScriptBlock
         UsingVariables = $usingVars
@@ -137,6 +136,13 @@ function Add-PodeTask {
             Failed    = $FailedRetentionPeriod
         }
     }
+
+    if (!$PodeContext.Tasks.Items.TryAdd($Name, $task)) {
+        # [Task] Task already defined
+        throw ($PodeLocale.taskAlreadyDefinedExceptionMessage -f $Name)
+    }
+
+    $PodeContext.Tasks.Enabled = $true
 }
 
 <#
@@ -246,13 +252,14 @@ function Invoke-PodeTask {
 
     process {
         # ensure the task exists
-        if (!$PodeContext.Tasks.Items.ContainsKey($Name)) {
+        $taskItem = $null
+        if (!$PodeContext.Tasks.Items.TryGetValue($Name, [ref]$taskItem)) {
             # Task does not exist
             throw ($PodeLocale.taskDoesNotExistExceptionMessage -f $Name)
         }
 
         # run task logic
-        $task = Invoke-PodeTaskInternal -Task $PodeContext.Tasks.Items[$Name] -ArgumentList $ArgumentList -Timeout $Timeout -TimeoutFrom $TimeoutFrom
+        $task = Invoke-PodeTaskInternal -Task $taskItem -ArgumentList $ArgumentList -Timeout $Timeout -TimeoutFrom $TimeoutFrom
 
         # wait, and return result?
         if ($Wait) {
@@ -286,7 +293,7 @@ function Remove-PodeTask {
     )
 
     process {
-        $null = $PodeContext.Tasks.Items.Remove($Name)
+        $null = $PodeContext.Tasks.Items.TryRemove($Name, [ref]$null)
     }
 }
 
@@ -345,12 +352,11 @@ function Edit-PodeTask {
 
     process {
         # ensure the task exists
-        if (!$PodeContext.Tasks.Items.ContainsKey($Name)) {
+        $_task = $null
+        if (!$PodeContext.Tasks.Items.TryGetValue($Name, [ref]$_task)) {
             # Task does not exist
             throw ($PodeLocale.taskDoesNotExistExceptionMessage -f $Name)
         }
-
-        $_task = $PodeContext.Tasks.Items[$Name]
 
         # edit scriptblock if supplied
         if (!(Test-PodeIsEmpty $ScriptBlock)) {
@@ -710,10 +716,74 @@ function Restart-PodeTaskProcess {
     )
 
     process {
+        $initialRetryCount = if ($null -ne $Process.Retry) { [int]$Process.Retry.Count } else { 0 }
+        $waitTimeout = $Timeout
         $task = Restart-PodeTaskInternal -ProcessId $Process.ID
 
-        if ($Wait) {
-            return (Wait-PodeTask -Process $task -Timeout $Timeout)
+        # if -Wait was supplied and restart deferred while the old pipeline finishes stopping,
+        # wait for the old pipeline (respecting -Timeout) and complete the restart before waiting
+        if ($Wait -and ($null -eq $task) -and $Process.RestartRequested) {
+            $sw = [System.Diagnostics.Stopwatch]::StartNew()
+            $oldHandler = if ($null -ne $Process.Runspace) { $Process.Runspace.Handler } else { $null }
+            $ended = $true
+
+            if (($null -ne $oldHandler) -and ($null -ne $oldHandler.AsyncWaitHandle)) {
+                try {
+                    if ($Timeout -gt 0) {
+                        $ended = $oldHandler.AsyncWaitHandle.WaitOne($Timeout * 1000)
+                    }
+                    else {
+                        $ended = $oldHandler.AsyncWaitHandle.WaitOne()
+                    }
+                }
+                catch [System.ObjectDisposedException] {
+                    $ended = $true
+                }
+            }
+
+            $remainingMs = if ($Timeout -gt 0) { ($Timeout * 1000) - $sw.ElapsedMilliseconds } else { -1 }
+
+            if (!$ended -or (($Timeout -gt 0) -and ($remainingMs -le 0))) {
+                # timed out waiting for the old pipeline; cancel the pending restart so the housekeeper
+                # does not launch an orphaned retry after -Timeout has elapsed
+                [System.Threading.Monitor]::Enter($Process)
+                try {
+                    $Process.RestartRequested = $false
+                }
+                finally {
+                    [System.Threading.Monitor]::Exit($Process)
+                }
+
+                return
+            }
+
+            # only retry if the housekeeper has not already restarted this process
+            $currentRetryCount = if ($null -ne $Process.Retry) { [int]$Process.Retry.Count } else { 0 }
+            if ($currentRetryCount -eq $initialRetryCount) {
+                $task = Restart-PodeTaskInternal -ProcessId $Process.ID
+            }
+
+            # if the housekeeper is mid-restart, wait briefly for it to finish assigning Runspace
+            if (($null -eq $task) -and $Process.Restarting) {
+                while ($Process.Restarting -and (($Timeout -le 0) -or ($sw.ElapsedMilliseconds -lt ($Timeout * 1000)))) {
+                    [System.Threading.Thread]::Sleep(10)
+                }
+            }
+
+            # if the housekeeper already completed this deferred restart, wait on the restarted process
+            $currentRetryCount = if ($null -ne $Process.Retry) { [int]$Process.Retry.Count } else { 0 }
+            if (($null -eq $task) -and !$Process.RemoveRequested -and ($currentRetryCount -gt $initialRetryCount) -and ($null -ne $Process.Runspace)) {
+                $task = $Process
+            }
+
+            if ($Timeout -gt 0) {
+                $remainingMs = ($Timeout * 1000) - $sw.ElapsedMilliseconds
+                $waitTimeout = if ($remainingMs -gt 0) { [int][Math]::Ceiling($remainingMs / 1000) } else { 0 }
+            }
+        }
+
+        if ($Wait -and ($null -ne $task)) {
+            return (Wait-PodeTask -Process $task -Timeout $waitTimeout)
         }
 
         return $task

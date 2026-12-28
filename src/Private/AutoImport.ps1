@@ -76,6 +76,11 @@ function Import-PodeModulesIntoRunspaceState {
             ($_.Name -inotin @('pode', 'pode.internal')) -and ($_.Name -inotlike 'microsoft.powershell.*')
         } | Select-Object -Unique
 
+    # merge any modules imported with -Quiet before Start-PodeServer
+    if (($null -ne $script:PendingQuietModules) -and ($script:PendingQuietModules.Length -gt 0)) {
+        $PodeContext.Server.AutoImport.Modules.QuietList = @(@($PodeContext.Server.AutoImport.Modules.QuietList) + @($script:PendingQuietModules) | Sort-Object -Unique)
+    }
+
     # load modules into runspaces, if allowed
     foreach ($module in $modulesOrder) {
         # only exported modules? is the module exported?
@@ -89,7 +94,8 @@ function Import-PodeModulesIntoRunspaceState {
             continue
         }
 
-        if (($module.ModuleType -ieq 'Manifest') -or ($path.EndsWith('.ps1'))) {
+        $isQuiet = [bool]$PodeContext.Server.AutoImport.Modules.Quiet -or ($PodeContext.Server.AutoImport.Modules.QuietList -icontains $module.Name)
+        if (!$isQuiet -and (($module.ModuleType -ieq 'Manifest') -or ($path.EndsWith('.ps1')))) {
             $PodeContext.RunspaceState.ImportPSModule($path)
         }
         else {
@@ -133,6 +139,8 @@ function Initialize-PodeAutoImportConfiguration {
             Enabled    = $true
             ExportList = @()
             ExportOnly = $false
+            Quiet      = $false
+            QuietList  = @()
         }
         Snapins      = @{
             Enabled    = $true
@@ -233,6 +241,8 @@ function Read-PodeAutoImportConfiguration {
             Enabled    = (($null -eq $impModules.Enable) -or [bool]$impModules.Enable)
             ExportList = @()
             ExportOnly = ([bool]$impModules.ExportOnly)
+            Quiet      = ([bool]$impModules.Quiet)
+            QuietList  = @()
         }
         Snapins      = @{
             Enabled    = (($null -eq $impSnapins.Enable) -or [bool]$impSnapins.Enable)
@@ -257,6 +267,7 @@ function Read-PodeAutoImportConfiguration {
 
 function Reset-PodeAutoImportConfiguration {
     $PodeContext.Server.AutoImport.Modules.ExportList = @()
+    $PodeContext.Server.AutoImport.Modules.QuietList = @()
     $PodeContext.Server.AutoImport.Snapins.ExportList = @()
     $PodeContext.Server.AutoImport.Functions.ExportList = @()
     $PodeContext.Server.AutoImport.SecretVaults.SecretManagement.ExportList = @()

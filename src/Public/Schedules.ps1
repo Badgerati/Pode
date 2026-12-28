@@ -139,8 +139,7 @@ function Add-PodeSchedule {
     $parsedCrons = ConvertFrom-PodeCronExpression -Expression @($Cron)
     $nextTrigger = Get-PodeCronNextEarliestTrigger -Expressions $parsedCrons -StartTime $StartTime -EndTime $EndTime
 
-    $PodeContext.Schedules.Enabled = $true
-    $PodeContext.Schedules.Items[$Name] = @{
+    $schedule = @{
         Name            = $Name
         StartTime       = $StartTime
         EndTime         = $EndTime
@@ -160,6 +159,13 @@ function Add-PodeSchedule {
             From  = $TimeoutFrom
         }
     }
+
+    if (!$PodeContext.Schedules.Items.TryAdd($Name, $schedule)) {
+        # [Schedule] Name: Schedule already defined
+        throw ($PodeLocale.scheduleAlreadyDefinedExceptionMessage -f $Name)
+    }
+
+    $PodeContext.Schedules.Enabled = $true
 }
 
 <#
@@ -236,13 +242,14 @@ function Invoke-PodeSchedule {
     )
 
     # ensure the schedule exists
-    if (!$PodeContext.Schedules.Items.ContainsKey($Name)) {
+    $schedule = $null
+    if (!$PodeContext.Schedules.Items.TryGetValue($Name, [ref]$schedule)) {
         # Schedule 'Name' does not exist
         throw ($PodeLocale.scheduleDoesNotExistExceptionMessage -f $Name)
     }
 
     # run schedule logic
-    Invoke-PodeInternalScheduleLogic -Schedule $PodeContext.Schedules.Items[$Name] -ArgumentList $ArgumentList
+    Invoke-PodeInternalScheduleLogic -Schedule $schedule -ArgumentList $ArgumentList
 }
 
 <#
@@ -266,7 +273,7 @@ function Remove-PodeSchedule {
         $Name
     )
 
-    $null = $PodeContext.Schedules.Items.Remove($Name)
+    $null = $PodeContext.Schedules.Items.TryRemove($Name, [ref]$null)
 }
 
 <#
@@ -333,12 +340,11 @@ function Edit-PodeSchedule {
     )
 
     # ensure the schedule exists
-    if (!$PodeContext.Schedules.Items.ContainsKey($Name)) {
+    $_schedule = $null
+    if (!$PodeContext.Schedules.Items.TryGetValue($Name, [ref]$_schedule)) {
         # Schedule 'Name' does not exist
         throw ($PodeLocale.scheduleDoesNotExistExceptionMessage -f $Name)
     }
-
-    $_schedule = $PodeContext.Schedules.Items[$Name]
 
     # edit cron if supplied
     if (!(Test-PodeIsEmpty $Cron)) {
@@ -517,12 +523,11 @@ function Get-PodeScheduleNextTrigger {
     )
 
     # ensure the schedule exists
-    if (!$PodeContext.Schedules.Items.ContainsKey($Name)) {
+    $_schedule = $null
+    if (!$PodeContext.Schedules.Items.TryGetValue($Name, [ref]$_schedule)) {
         # Schedule 'Name' does not exist
         throw ($PodeLocale.scheduleDoesNotExistExceptionMessage -f $Name)
     }
-
-    $_schedule = $PodeContext.Schedules.Items[$Name]
 
     # ensure date is after start/before end
     if (($null -ne $DateTime) -and ($null -ne $_schedule.StartTime) -and ($DateTime -lt $_schedule.StartTime)) {

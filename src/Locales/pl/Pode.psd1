@@ -353,4 +353,7 @@
     loggingApiMethodHeadersNotHashtableExceptionMessage               = 'Nagłówki zwrócone przez blok skryptu nagłówków API logowania nie są hashtable.'
     nonEmptyScriptBlockRequiredForCustomSerialisationExceptionMessage = 'Niepusty ScriptBlock jest wymagany dla niestandardowego formatu serializacji logowania.'
     nonEmptyScriptBlockRequiredForCustomLogExceptionMessage           = 'Niepusty ScriptBlock jest wymagany dla niestandardowego formatu logowania.'
+    oauth2RedirectAllowedHostsRequiredExceptionMessage                = "OAuth2 requires 'RedirectAllowedHosts' to be supplied when using 'RedirectFromRequest'."
+    oauth2RedirectBaseUrlAndFromRequestConflictExceptionMessage       = "OAuth2 cannot use both 'RedirectBaseUrl' and 'RedirectFromRequest' together."
+    oauth2InvalidRedirectBaseUrlExceptionMessage                      = "OAuth2 'RedirectBaseUrl' must be a valid absolute http or https URL: {0}"
 }

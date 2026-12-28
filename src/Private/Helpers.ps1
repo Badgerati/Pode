@@ -784,9 +784,18 @@ function Add-PodePSDrivesInternal {
 #>
 function Import-PodeModulesInternal {
     # import other modules in the session
-    foreach ($path in $PodeContext.Server.Modules.Values) {
+    $globalQuiet = [bool]$PodeContext.Server.AutoImport.Modules.Quiet
+    $quietList = @($PodeContext.Server.AutoImport.Modules.QuietList)
+
+    foreach ($name in $PodeContext.Server.Modules.Keys) {
+        $path = $PodeContext.Server.Modules[$name]
         if (Test-Path $path) {
-            $null = Import-Module $path -DisableNameChecking -Scope Global -ErrorAction Stop
+            if ($globalQuiet -or ($quietList -icontains $name)) {
+                $null = Import-Module $path -DisableNameChecking -Scope Global -ErrorAction Stop 3>$null 4>$null 5>$null 6>$null
+            }
+            else {
+                $null = Import-Module $path -DisableNameChecking -Scope Global -ErrorAction Stop
+            }
         }
     }
 }

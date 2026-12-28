@@ -353,4 +353,7 @@
     loggingApiMethodHeadersNotHashtableExceptionMessage               = 'Die von dem Logging-API-Headers-Scriptblock zurückgegebenen Header sind keine Hashtable.'
     nonEmptyScriptBlockRequiredForCustomSerialisationExceptionMessage = 'Ein nicht-leerer ScriptBlock ist für das benutzerdefinierte Logging-Serialisierungsformat erforderlich.'
     nonEmptyScriptBlockRequiredForCustomLogExceptionMessage           = 'Ein nicht-leerer ScriptBlock ist für das benutzerdefinierte Logging-Format erforderlich.'
+    oauth2RedirectAllowedHostsRequiredExceptionMessage                = "OAuth2 requires 'RedirectAllowedHosts' to be supplied when using 'RedirectFromRequest'."
+    oauth2RedirectBaseUrlAndFromRequestConflictExceptionMessage       = "OAuth2 cannot use both 'RedirectBaseUrl' and 'RedirectFromRequest' together."
+    oauth2InvalidRedirectBaseUrlExceptionMessage                      = "OAuth2 'RedirectBaseUrl' must be a valid absolute http or https URL: {0}"
 }

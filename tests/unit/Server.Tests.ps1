@@ -257,17 +257,13 @@ InModuleScope -ModuleName 'Pode' {
                 }
                 Schedules = @{
                     Enabled   = $true
-                    Items     = @{
-                        key = 'value'
-                    }
-                    Processes = @{}
+                    Items     = [System.Collections.Concurrent.ConcurrentDictionary[string, object]]::new([System.StringComparer]::InvariantCultureIgnoreCase)
+                    Processes = [System.Collections.Concurrent.ConcurrentDictionary[string, object]]::new([System.StringComparer]::InvariantCultureIgnoreCase)
                 }
                 Tasks     = @{
                     Enabled   = $true
-                    Items     = @{
-                        key = 'value'
-                    }
-                    Processes = @{}
+                    Items     = [System.Collections.Concurrent.ConcurrentDictionary[string, object]]::new([System.StringComparer]::InvariantCultureIgnoreCase)
+                    Processes = [System.Collections.Concurrent.ConcurrentDictionary[string, object]]::new([System.StringComparer]::InvariantCultureIgnoreCase)
                 }
                 Fim       = @{
                     Enabled = $true
@@ -281,6 +277,8 @@ InModuleScope -ModuleName 'Pode' {
                     Semaphores = @{}
                 }
             }
+            $null = $PodeContext.Schedules.Items.TryAdd('key', 'value')
+            $null = $PodeContext.Tasks.Items.TryAdd('key', 'value')
         }
 
         AfterEach {

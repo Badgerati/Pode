@@ -8,6 +8,9 @@ Exports modules that can be auto-imported by Pode, and into its runspaces.
 .PARAMETER Name
 The Name(s) of modules to export.
 
+.PARAMETER Quiet
+If supplied, suppresses non-error output streams (Warning, Verbose, Debug, Information) when auto-importing these modules into worker runspaces.
+
 .EXAMPLE
 Export-PodeModule -Name Mod1, Mod2
 #>
@@ -16,11 +19,19 @@ function Export-PodeModule {
     param(
         [Parameter(Mandatory = $true)]
         [string[]]
-        $Name
+        $Name,
+
+        [switch]
+        $Quiet
     )
 
     $PodeContext.Server.AutoImport.Modules.ExportList += @($Name)
     $PodeContext.Server.AutoImport.Modules.ExportList = @($PodeContext.Server.AutoImport.Modules.ExportList | Sort-Object -Unique)
+
+    if ($Quiet) {
+        $PodeContext.Server.AutoImport.Modules.QuietList += @($Name)
+        $PodeContext.Server.AutoImport.Modules.QuietList = @($PodeContext.Server.AutoImport.Modules.QuietList | Sort-Object -Unique)
+    }
 }
 
 <#
