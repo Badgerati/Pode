@@ -266,11 +266,21 @@ function Invoke-PodeInternalScheduleLogic {
             StopRequested    = $false
             RemoveRequested  = $false
         }
-        $null = $PodeContext.Schedules.Processes.TryAdd($processId, $process)
+        if (!$PodeContext.Schedules.Processes.TryAdd($processId, $process)) {
+            return
+        }
 
-        # start the schedule runspace
-        $scriptblock = Get-PodeScheduleScriptBlock
-        $runspace = Add-PodeRunspace -Type Schedules -Name $Schedule.Name -ScriptBlock $scriptblock -Parameters $parameters -PassThru
+        try {
+            # start the schedule runspace
+            $scriptblock = Get-PodeScheduleScriptBlock
+            $runspace = Add-PodeRunspace -Type Schedules -Name $Schedule.Name -ScriptBlock $scriptblock -Parameters $parameters -PassThru
+        }
+        catch {
+            # A failed launch has no pipeline for the housekeeper to observe.
+            $null = $PodeContext.Schedules.Processes.TryRemove($processId, [ref]$null)
+            throw
+        }
+
         # add runspace to process
         $process.Runspace = $runspace
     }
