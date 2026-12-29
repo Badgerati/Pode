@@ -185,7 +185,7 @@ InModuleScope -ModuleName 'Pode' {
             $PodeContext.Server.Logging.Logger.AddException('direct message', 'ctx-1', [Pode.Utilities.Logging.PodeLogLevel]::Error)
             $ev1 = $null
             $PodeContext.Server.Logging.Logger.TryTake([ref]$ev1, [System.Threading.CancellationToken]::None) | Should-BeTrue
-            [string]::IsNullOrEmpty($ev1.Data.Category) | Should-BeFalse
+            $ev1.Data.Category | Should-NotBeEmptyString
             $ev1.Data.Category | Should-NotBeLikeString 'PodeLogger.*'
             $ev1.Data.Category | Should-NotBeLikeString 'PodeHelpers.*'
 
@@ -196,7 +196,7 @@ InModuleScope -ModuleName 'Pode' {
                 [Pode.Utilities.PodeHelpers]::WriteErrorMessage('helper message', [Pode.Utilities.Logging.PodeLogLevel]::Error)
                 $ev2 = $null
                 $PodeContext.Server.Logging.Logger.TryTake([ref]$ev2, [System.Threading.CancellationToken]::None) | Should-BeTrue
-                [string]::IsNullOrEmpty($ev2.Data.Category) | Should-BeFalse
+                $ev2.Data.Category | Should-NotBeEmptyString
                 $ev2.Data.Category | Should-NotBeLikeString 'PodeHelpers.*'
                 $ev2.Data.Category | Should-NotBeLikeString 'PodeLogger.*'
             }
