@@ -360,11 +360,23 @@ function Invoke-PodeTaskInternal {
             RestartRequested = $false
             Restarting       = $false
         }
-        $null = $PodeContext.Tasks.Processes.TryAdd($processId, $process)
+        if (!$PodeContext.Tasks.Processes.TryAdd($processId, $process)) {
+            Close-PodeDisposable -Disposable $result
+            return
+        }
 
-        # start the task runspace
-        $scriptblock = Get-PodeTaskScriptBlock
-        $runspace = Add-PodeRunspace -Type Tasks -Name $Task.Name -ScriptBlock $scriptblock -Parameters $parameters -OutputStream $result -PassThru
+        try {
+            # start the task runspace
+            $scriptblock = Get-PodeTaskScriptBlock
+            $runspace = Add-PodeRunspace -Type Tasks -Name $Task.Name -ScriptBlock $scriptblock -Parameters $parameters -OutputStream $result -PassThru
+        }
+        catch {
+            # A failed launch has no pipeline for the housekeeper to observe.
+            if ($PodeContext.Tasks.Processes.TryRemove($processId, [ref]$null)) {
+                Close-PodeDisposable -Disposable $result
+            }
+            throw
+        }
 
         # add runspace to process
         $process.Runspace = $runspace
