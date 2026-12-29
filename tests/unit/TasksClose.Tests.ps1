@@ -98,20 +98,20 @@ InModuleScope -ModuleName 'Pode' {
                 $released = Close-PodeTaskInternal -Process $proc -PassThru
                 $sw.Stop()
 
-                $released | Should -BeFalse
-                $sw.ElapsedMilliseconds | Should -BeLessThan 800
-                $proc.StopRequested | Should -BeTrue
-                $proc.RemoveRequested | Should -BeTrue
-                $proc.PipelineDisposed | Should -BeFalse
-                $PodeContext.Tasks.Processes.ContainsKey('stuck-1') | Should -BeTrue
+                $released | Should-BeFalse
+                $sw.ElapsedMilliseconds | Should-BeLessThan 800
+                $proc.StopRequested | Should-BeTrue
+                $proc.RemoveRequested | Should-BeTrue
+                $proc.PipelineDisposed | Should-BeFalse
+                $PodeContext.Tasks.Processes.ContainsKey('stuck-1') | Should-BeTrue
 
                 # once the uninterruptible wait finishes, a second pass disposes and removes it
                 $blocked.Gate.Set()
                 $null = $blocked.Handler.AsyncWaitHandle.WaitOne(5000)
                 $released2 = Close-PodeTaskInternal -Process $proc -PassThru
-                $released2 | Should -BeTrue
-                $proc.PipelineDisposed | Should -BeTrue
-                $PodeContext.Tasks.Processes.ContainsKey('stuck-1') | Should -BeFalse
+                $released2 | Should-BeTrue
+                $proc.PipelineDisposed | Should-BeTrue
+                $PodeContext.Tasks.Processes.ContainsKey('stuck-1') | Should-BeFalse
             }
             finally {
                 Stop-BlockedPipeline -State $blocked
@@ -120,11 +120,11 @@ InModuleScope -ModuleName 'Pode' {
 
         It 'Returns false when Process is null and -PassThru is supplied' {
             $res = Close-PodeTaskInternal -Process $null -PassThru
-            $res | Should -BeOfType [bool]
-            $res | Should -BeFalse
+            $res | Should-HaveType ([bool])
+            $res | Should-BeFalse
 
-            (Close-PodeTaskInternal -Process $null) | Should -BeNullOrEmpty
-            (Close-PodeRunspacePipeline -Process $null) | Should -BeFalse
+            (Close-PodeTaskInternal -Process $null) | Should-BeNull
+            (Close-PodeRunspacePipeline -Process $null) | Should-BeFalse
         }
 
         It 'Defers Close-PodeTaskInternal while Restarting is true instead of removing process mid-restart' {
@@ -149,16 +149,16 @@ InModuleScope -ModuleName 'Pode' {
             }
 
             $released = Close-PodeTaskInternal -Process $proc -PassThru
-            $released | Should -BeFalse
-            $proc.RemoveRequested | Should -BeTrue
-            $proc.RestartRequested | Should -BeFalse
-            $PodeContext.Tasks.Processes.ContainsKey('restarting-1') | Should -BeTrue
+            $released | Should-BeFalse
+            $proc.RemoveRequested | Should-BeTrue
+            $proc.RestartRequested | Should-BeFalse
+            $PodeContext.Tasks.Processes.ContainsKey('restarting-1') | Should-BeTrue
 
             # once Restarting clears, a subsequent close disposes Result and removes the process
             $proc.Restarting = $false
             $released2 = Close-PodeTaskInternal -Process $proc -PassThru
-            $released2 | Should -BeTrue
-            $PodeContext.Tasks.Processes.ContainsKey('restarting-1') | Should -BeFalse
+            $released2 | Should-BeTrue
+            $PodeContext.Tasks.Processes.ContainsKey('restarting-1') | Should-BeFalse
         }
 
         It 'Defers Restart-PodeTaskInternal while the old pipeline is still stopping and completes restart on housekeeper pass' {
@@ -200,30 +200,30 @@ InModuleScope -ModuleName 'Pode' {
                 }
 
                 Start-PodeTaskHousekeeper
-                $script:HousekeeperScript | Should -Not -BeNullOrEmpty
+                $script:HousekeeperScript | Should-NotBeNull
 
                 # Manual restart while old pipeline is still running defers and sets RestartRequested
                 $ret = Restart-PodeTaskInternal -ProcessId 'stuck-r1'
-                $ret | Should -BeNullOrEmpty
-                $proc.Restarting | Should -BeFalse
-                $proc.Retry.Count | Should -Be 0
-                $proc.StopRequested | Should -BeTrue
-                $proc.RestartRequested | Should -BeTrue
-                $script:RestartRunspaceCalls | Should -Be 0
+                $ret | Should-BeNull
+                $proc.Restarting | Should-BeFalse
+                $proc.Retry.Count | Should-Be 0
+                $proc.StopRequested | Should-BeTrue
+                $proc.RestartRequested | Should-BeTrue
+                $script:RestartRunspaceCalls | Should-Be 0
 
                 # Housekeeper pass while old pipeline is still running keeps waiting without launching a duplicate
                 & $script:HousekeeperScript
-                $proc.RestartRequested | Should -BeTrue
-                $script:RestartRunspaceCalls | Should -Be 0
+                $proc.RestartRequested | Should-BeTrue
+                $script:RestartRunspaceCalls | Should-Be 0
 
                 # Once the old pipeline ends, the next housekeeper pass completes the deferred restart even with AutoRetry = $false
                 $blocked.Gate.Set()
                 $null = $blocked.Handler.AsyncWaitHandle.WaitOne(5000)
                 & $script:HousekeeperScript
-                $script:RestartRunspaceCalls | Should -Be 1
-                $proc.RestartRequested | Should -BeFalse
-                $proc.State | Should -Be 'Pending'
-                $proc.Retry.Count | Should -Be 1
+                $script:RestartRunspaceCalls | Should-Be 1
+                $proc.RestartRequested | Should-BeFalse
+                $proc.State | Should-Be 'Pending'
+                $proc.Retry.Count | Should-Be 1
             }
             finally {
                 Stop-BlockedPipeline -State $blocked
@@ -271,20 +271,20 @@ InModuleScope -ModuleName 'Pode' {
                 Start-PodeTaskHousekeeper
 
                 $null = Restart-PodeTaskInternal -ProcessId 'stuck-cancel-1'
-                $proc.RestartRequested | Should -BeTrue
+                $proc.RestartRequested | Should-BeTrue
 
                 # Close-PodeTaskInternal without -Keep supersedes the pending restart
                 $released = Close-PodeTaskInternal -Process $proc -PassThru
-                $released | Should -BeFalse
-                $proc.RemoveRequested | Should -BeTrue
-                $proc.RestartRequested | Should -BeFalse
+                $released | Should-BeFalse
+                $proc.RemoveRequested | Should-BeTrue
+                $proc.RestartRequested | Should-BeFalse
 
                 # Once the old pipeline ends, housekeeper removes the process instead of restarting it
                 $blocked.Gate.Set()
                 $null = $blocked.Handler.AsyncWaitHandle.WaitOne(5000)
                 & $script:HousekeeperScript
-                $script:RestartRunspaceCalls | Should -Be 0
-                $PodeContext.Tasks.Processes.ContainsKey('stuck-cancel-1') | Should -BeFalse
+                $script:RestartRunspaceCalls | Should-Be 0
+                $PodeContext.Tasks.Processes.ContainsKey('stuck-cancel-1') | Should-BeFalse
             }
             finally {
                 Stop-BlockedPipeline -State $blocked
@@ -343,11 +343,11 @@ InModuleScope -ModuleName 'Pode' {
                 $res = Restart-PodeTaskProcess -Process $proc -Wait -Timeout 5
                 $observedDeferral = $releaser.EndInvoke($releaseHandle)
 
-                @($observedDeferral)[-1] | Should -BeTrue
-                $res | Should -Be 'restarted-ok'
-                $proc.Retry.Count | Should -Be 1
-                $proc.RestartRequested | Should -BeFalse
-                $PodeContext.Tasks.Processes.ContainsKey('wait-defer-1') | Should -BeFalse
+                @($observedDeferral)[-1] | Should-BeTrue
+                $res | Should-Be 'restarted-ok'
+                $proc.Retry.Count | Should-Be 1
+                $proc.RestartRequested | Should-BeFalse
+                $PodeContext.Tasks.Processes.ContainsKey('wait-defer-1') | Should-BeFalse
             }
             finally {
                 if ($null -ne $releaser) {
@@ -387,10 +387,10 @@ InModuleScope -ModuleName 'Pode' {
                 $res = Restart-PodeTaskProcess -Process $proc -Wait -Timeout 1
                 $sw.Stop()
 
-                $res | Should -BeNullOrEmpty
-                $sw.ElapsedMilliseconds | Should -BeLessThan 2500
-                $proc.RestartRequested | Should -BeFalse
-                $proc.Retry.Count | Should -Be 0
+                $res | Should-BeNull
+                $sw.ElapsedMilliseconds | Should-BeLessThan 2500
+                $proc.RestartRequested | Should-BeFalse
+                $proc.Retry.Count | Should-Be 0
             }
             finally {
                 Stop-BlockedPipeline -State $blocked
@@ -439,9 +439,9 @@ InModuleScope -ModuleName 'Pode' {
 
                 Close-PodeRunspace -ClosePool
 
-                $proc.StopRequested | Should -BeTrue
-                $proc.PipelineDisposed | Should -BeTrue
-                $PodeContext.Tasks.Processes.ContainsKey('shutdown-1') | Should -BeFalse
+                $proc.StopRequested | Should-BeTrue
+                $proc.PipelineDisposed | Should-BeTrue
+                $PodeContext.Tasks.Processes.ContainsKey('shutdown-1') | Should-BeFalse
             }
             finally {
                 Stop-BlockedPipeline -State $blocked
@@ -488,11 +488,11 @@ InModuleScope -ModuleName 'Pode' {
                 }
             }
 
-            (Restart-PodeTaskInternal -ProcessId 'max-1') | Should -BeNullOrEmpty
-            $procMax.RestartRequested | Should -BeFalse
+            (Restart-PodeTaskInternal -ProcessId 'max-1') | Should-BeNull
+            $procMax.RestartRequested | Should-BeFalse
 
-            (Restart-PodeTaskInternal -ProcessId 'missing-1') | Should -BeNullOrEmpty
-            $procMissing.RestartRequested | Should -BeFalse
+            (Restart-PodeTaskInternal -ProcessId 'missing-1') | Should-BeNull
+            $procMissing.RestartRequested | Should-BeFalse
         }
 
         It 'Logs task failure via Write-PodeErrorLog before publishing State = Failed' {
@@ -539,9 +539,9 @@ InModuleScope -ModuleName 'Pode' {
             $sb = Get-PodeTaskScriptBlock
             & $sb 'err-order-1' $null
 
-            $script:StateDuringLog | Should -Be 'Running'
-            $proc.State | Should -Be 'Failed'
-            $proc.Exception.Exception.Message | Should -Be 'boom'
+            $script:StateDuringLog | Should-Be 'Running'
+            $proc.State | Should-Be 'Failed'
+            $proc.Exception.Exception.Message | Should-Be 'boom'
         }
 
         It 'Does not stamp StopRequested when closing an already-completed pipeline' {
@@ -570,10 +570,10 @@ InModuleScope -ModuleName 'Pode' {
             }
 
             $released = Close-PodeTaskInternal -Process $proc -PassThru
-            $released | Should -BeTrue
-            $proc.StopRequested | Should -BeFalse
-            $proc.PipelineDisposed | Should -BeTrue
-            $PodeContext.Tasks.Processes.ContainsKey('done-1') | Should -BeFalse
+            $released | Should-BeTrue
+            $proc.StopRequested | Should-BeFalse
+            $proc.PipelineDisposed | Should-BeTrue
+            $PodeContext.Tasks.Processes.ContainsKey('done-1') | Should-BeFalse
         }
 
         It 'Does not resurrect a process with RemoveRequested set during Restart-PodeTaskInternal' {
@@ -601,10 +601,10 @@ InModuleScope -ModuleName 'Pode' {
             }
 
             $ret = Restart-PodeTaskInternal -ProcessId 'closing-1'
-            $ret | Should -BeNullOrEmpty
-            $proc.RemoveRequested | Should -BeTrue
-            $proc.RestartRequested | Should -BeFalse
-            $proc.Retry.Count | Should -Be 0
+            $ret | Should-BeNull
+            $proc.RemoveRequested | Should-BeTrue
+            $proc.RestartRequested | Should-BeFalse
+            $proc.Retry.Count | Should-Be 0
         }
 
         It 'Clears stale Runspace and restores Failed state if Add-PodeRunspace throws during restart' {
@@ -640,11 +640,11 @@ InModuleScope -ModuleName 'Pode' {
             }
 
             $ret = Restart-PodeTaskInternal -ProcessId 'fail-restart-1'
-            $ret | Should -BeNullOrEmpty
-            $proc.Runspace | Should -BeNullOrEmpty
-            $proc.State | Should -Be 'Failed'
-            $proc.Restarting | Should -BeFalse
-            $proc.Exception.Exception.Message | Should -Be 'runspace pool closed'
+            $ret | Should-BeNull
+            $proc.Runspace | Should-BeNull
+            $proc.State | Should-Be 'Failed'
+            $proc.Restarting | Should-BeFalse
+            $proc.Exception.Exception.Message | Should-Be 'runspace pool closed'
         }
     }
 
@@ -672,16 +672,16 @@ InModuleScope -ModuleName 'Pode' {
                 Close-PodeScheduleInternal -Process $proc
                 $sw.Stop()
 
-                $sw.ElapsedMilliseconds | Should -BeLessThan 800
-                $proc.StopRequested | Should -BeTrue
-                $proc.RemoveRequested | Should -BeTrue
-                $PodeContext.Schedules.Processes.ContainsKey('sched-1') | Should -BeTrue
+                $sw.ElapsedMilliseconds | Should-BeLessThan 800
+                $proc.StopRequested | Should-BeTrue
+                $proc.RemoveRequested | Should-BeTrue
+                $PodeContext.Schedules.Processes.ContainsKey('sched-1') | Should-BeTrue
 
                 $blocked.Gate.Set()
                 $null = $blocked.Handler.AsyncWaitHandle.WaitOne(5000)
                 Close-PodeScheduleInternal -Process $proc
-                $proc.PipelineDisposed | Should -BeTrue
-                $PodeContext.Schedules.Processes.ContainsKey('sched-1') | Should -BeFalse
+                $proc.PipelineDisposed | Should-BeTrue
+                $PodeContext.Schedules.Processes.ContainsKey('sched-1') | Should-BeFalse
             }
             finally {
                 Stop-BlockedPipeline -State $blocked

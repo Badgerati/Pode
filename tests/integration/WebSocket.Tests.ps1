@@ -79,7 +79,7 @@ Describe 'WebSocket' {
 
         # Connect to the WebSocket endpoint
         $client.ConnectAsync([uri]$wsUri, [Threading.CancellationToken]::None).Wait()
-        $client.State | Should -Be 'Open'
+        $client.State | Should-Be 'Open'
 
         # Prepare a JSON message that the server will interpret to return the current date/time
         $jsonMessage = '{"message": "[date]"}'
@@ -108,7 +108,7 @@ Describe 'WebSocket' {
 
         # Verify that the returned message appears to be a date (for example, by matching a date pattern).
         # Adjust the regex as needed based on your date format.
-        $response.message | Should -Match '\d{1,2}\/\d{1,2}\/\d{4}'
+        $response.message | Should-MatchString '\d{1,2}\/\d{1,2}\/\d{4}'
     }
 
     It 'handles sending and receiving Max default size (16KB for 5.1 and 32KB for 7.0 or greater)' {
@@ -116,7 +116,7 @@ Describe 'WebSocket' {
         $wsUri = "ws://127.0.0.1:$Port/"
 
         $client.ConnectAsync([uri]$wsUri, [Threading.CancellationToken]::None).Wait()
-        $client.State | Should -Be 'Open'
+        $client.State | Should-Be 'Open'
 
         # Generate a large message (~3MB)
         $largeMessage = if ($PSVersionTable.PSEdition -eq 'Desktop') { ('a' * ((16KB) - 32)) } else { ('a' * ((32KB) - 16)) }
@@ -150,8 +150,8 @@ Describe 'WebSocket' {
 
         $client.CloseAsync([System.Net.WebSockets.WebSocketCloseStatus]::NormalClosure, 'Closing', [Threading.CancellationToken]::None).Wait()
 
-        $response.message.Length | Should -Be $largeMessage.Length
-        $response.message | Should -BeExactly $largeMessage
+        $response.message.Length | Should-Be $largeMessage.Length
+        $response.message | Should-BeString $largeMessage -CaseSensitive
     }
 
     It 'handles sending and receiving large messages (>3MB)' {
@@ -159,7 +159,7 @@ Describe 'WebSocket' {
         $wsUri = "ws://127.0.0.1:$Port/"
 
         $client.ConnectAsync([uri]$wsUri, [Threading.CancellationToken]::None).Wait()
-        $client.State | Should -Be 'Open'
+        $client.State | Should-Be 'Open'
 
         # Generate a large message (~3MB)
         $largeMessage = ('a' * ((3MB) - 16))
@@ -193,7 +193,7 @@ Describe 'WebSocket' {
 
         $client.CloseAsync([System.Net.WebSockets.WebSocketCloseStatus]::NormalClosure, 'Closing', [Threading.CancellationToken]::None).Wait()
 
-        $response.message.Length | Should -Be $largeMessage.Length
-        $response.message | Should -BeExactly $largeMessage
+        $response.message.Length | Should-Be $largeMessage.Length
+        $response.message | Should-BeString $largeMessage -CaseSensitive
     }
 }

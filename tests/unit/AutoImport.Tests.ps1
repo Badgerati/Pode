@@ -31,8 +31,8 @@ throw 'Broken module failed to load'
         }
 
         It 'Defaults Quiet to false in Initialize-PodeAutoImportConfiguration and Read-PodeAutoImportConfiguration' {
-            (Initialize-PodeAutoImportConfiguration).Modules.Quiet | Should -BeFalse
-            (Read-PodeAutoImportConfiguration -Configuration @{ AutoImport = @{ Modules = @{ Quiet = $true } } }).Modules.Quiet | Should -BeTrue
+            (Initialize-PodeAutoImportConfiguration).Modules.Quiet | Should-BeFalse
+            (Read-PodeAutoImportConfiguration -Configuration @{ AutoImport = @{ Modules = @{ Quiet = $true } } }).Modules.Quiet | Should-BeTrue
         }
 
         It 'Suppresses Information and Warning output when AutoImport.Modules.Quiet is true' {
@@ -44,8 +44,8 @@ throw 'Broken module failed to load'
             }
 
             $streams = @(Import-PodeModulesInternal 3>&1 6>&1)
-            $streams.Count | Should -Be 0
-            (Get-Command Get-PodeTestNoisy -ErrorAction Ignore) | Should -Not -BeNullOrEmpty
+            $streams.Count | Should-Be 0
+            (Get-Command Get-PodeTestNoisy -ErrorAction Ignore) | Should-NotBeNull
         }
 
         It 'Suppresses output for a module listed in QuietList (per-module -Quiet)' {
@@ -57,7 +57,7 @@ throw 'Broken module failed to load'
             }
 
             $streams = @(Import-PodeModulesInternal 3>&1 6>&1)
-            $streams.Count | Should -Be 0
+            $streams.Count | Should-Be 0
         }
 
         It 'Emits Information and Warning output when Quiet is false' {
@@ -69,8 +69,8 @@ throw 'Broken module failed to load'
             }
 
             $streams = @(Import-PodeModulesInternal 3>&1 6>&1)
-            ($streams | Where-Object { $_ -is [System.Management.Automation.InformationRecord] }).Count | Should -BeGreaterThan 0
-            ($streams | Where-Object { $_ -is [System.Management.Automation.WarningRecord] }).Count | Should -BeGreaterThan 0
+            ($streams | Where-Object { $_ -is [System.Management.Automation.InformationRecord] }).Count | Should-BeGreaterThan 0
+            ($streams | Where-Object { $_ -is [System.Management.Automation.WarningRecord] }).Count | Should-BeGreaterThan 0
         }
 
         It 'Still throws terminating import errors when Quiet is true' {
@@ -81,7 +81,7 @@ throw 'Broken module failed to load'
                 }
             }
 
-            { Import-PodeModulesInternal } | Should -Throw -ExpectedMessage '*Broken module failed to load*'
+            { Import-PodeModulesInternal } | Should-Throw -ExceptionMessage '*Broken module failed to load*'
         }
 
         It 'Handles multi-module PassThru arrays and pre-Start-PodeServer Import-PodeModule -Quiet' {
@@ -101,16 +101,16 @@ throw 'Broken module failed to load'
             }
 
             Import-PodeModule -Path $script:NoisyPath -Quiet
-            $PodeContext.Server.AutoImport.Modules.QuietList | Should -Contain 'ModAlpha'
-            $PodeContext.Server.AutoImport.Modules.QuietList | Should -Contain 'ModBeta'
-            $PodeContext.Server.AutoImport.Modules.QuietList | Should -Not -Contain 'ModAlpha ModBeta'
+            $PodeContext.Server.AutoImport.Modules.QuietList | Should-ContainCollection 'ModAlpha'
+            $PodeContext.Server.AutoImport.Modules.QuietList | Should-ContainCollection 'ModBeta'
+            $PodeContext.Server.AutoImport.Modules.QuietList | Should-NotContainCollection 'ModAlpha ModBeta'
 
             # Before Start-PodeServer ($PodeContext is $null)
             $script:PendingQuietModules = @()
             $PodeContext = $null
             Import-PodeModule -Path $script:NoisyPath -Quiet
-            $script:PendingQuietModules | Should -Contain 'ModAlpha'
-            $script:PendingQuietModules | Should -Contain 'ModBeta'
+            $script:PendingQuietModules | Should-ContainCollection 'ModAlpha'
+            $script:PendingQuietModules | Should-ContainCollection 'ModBeta'
             $script:PendingQuietModules = @()
         }
     }

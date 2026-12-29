@@ -10,35 +10,35 @@ InModuleScope -ModuleName 'Pode' {
     Describe 'Find-PodeRoute' {
         Context 'Invalid parameters supplied' {
             It 'Throw invalid method error for no method' {
-                { Find-PodeRoute -Method 'MOO' -Path '/' } | Should -Throw -ErrorId 'ParameterArgumentValidationError,Find-PodeRoute'
+                { Find-PodeRoute -Method 'MOO' -Path '/' } | Should-Throw -FullyQualifiedErrorId 'ParameterArgumentValidationError,Find-PodeRoute'
             }
 
             It 'Throw null route parameter error' {
-                { Find-PodeRoute -Method GET -Path $null } | Should -Throw -ErrorId 'ParameterArgumentValidationError,Find-PodeRoute'
+                { Find-PodeRoute -Method GET -Path $null } | Should-Throw -FullyQualifiedErrorId 'ParameterArgumentValidationError,Find-PodeRoute'
             }
 
             It 'Throw empty route parameter error' {
-                { Find-PodeRoute -Method GET -Path ([string]::Empty) } | Should -Throw -ErrorId 'ParameterArgumentValidationError,Find-PodeRoute'
+                { Find-PodeRoute -Method GET -Path ([string]::Empty) } | Should-Throw -FullyQualifiedErrorId 'ParameterArgumentValidationError,Find-PodeRoute'
             }
         }
 
         Context 'Valid method and route' {
             It 'Return null as method does not exist' {
                 $PodeContext.Server = @{ 'Routes' = @{}; }
-                Find-PodeRoute -Method GET -Path '/' | Should -Be $null
+                Find-PodeRoute -Method GET -Path '/' | Should-BeNull
             }
 
             It 'Returns no logic for method/route that do not exist' {
                 $PodeContext.Server = @{ 'Routes' = @{ 'GET' = @{}; }; }
-                Find-PodeRoute -Method GET -Path '/' | Should -Be $null
+                Find-PodeRoute -Method GET -Path '/' | Should-BeNull
             }
 
             It 'Returns logic for method and exact route' {
                 $PodeContext.Server = @{ 'Routes' = @{ 'GET' = @{ '/' = @(@{ 'Root' = '/'; 'Logic' = { Write-Host 'Test' }; }); }; }; }
                 $result = (Find-PodeRoute -Method GET -Path '/')
 
-                $result | Should -BeOfType System.Collections.Hashtable
-                $result.Logic.ToString() | Should -Be ({ Write-Host 'Test' }).ToString()
+                $result | Should-HaveType System.Collections.Hashtable
+                $result.Logic.ToString() | Should-Be ({ Write-Host 'Test' }).ToString()
             }
 
             It 'Returns logic for method and exact route and endpoint' {
@@ -52,34 +52,34 @@ InModuleScope -ModuleName 'Pode' {
 
                 $result = (Find-PodeRoute -Method GET -Path '/' -EndpointName 'example')
 
-                $result | Should -BeOfType System.Collections.Hashtable
-                $result.Endpoint.Address | Should -Be 'pode.foo.com'
-                $result.Logic.ToString() | Should -Be ({ Write-Host 'Test' }).ToString()
+                $result | Should-HaveType System.Collections.Hashtable
+                $result.Endpoint.Address | Should-Be 'pode.foo.com'
+                $result.Logic.ToString() | Should-Be ({ Write-Host 'Test' }).ToString()
             }
 
             It 'Returns logic and middleware for method and exact route' {
                 $PodeContext.Server = @{ 'Routes' = @{ 'GET' = @{ '/' = @(@{'Root' = '/'; 'Logic' = { Write-Host 'Test' }; 'Middleware' = { Write-Host 'Middle' }; }); }; }; }
                 $result = (Find-PodeRoute -Method GET -Path '/')
 
-                $result | Should -BeOfType System.Collections.Hashtable
-                $result.Logic.ToString() | Should -Be ({ Write-Host 'Test' }).ToString()
-                $result.Middleware.ToString() | Should -Be ({ Write-Host 'Middle' }).ToString()
+                $result | Should-HaveType System.Collections.Hashtable
+                $result.Logic.ToString() | Should-Be ({ Write-Host 'Test' }).ToString()
+                $result.Middleware.ToString() | Should-Be ({ Write-Host 'Middle' }).ToString()
             }
 
             It 'Returns logic for method and exact route under star' {
                 $PodeContext.Server = @{ 'Routes' = @{ '*' = @{ '/' = @(@{ 'Root' = '/'; 'Logic' = { Write-Host 'Test' }; }); }; }; }
                 $result = (Find-PodeRoute -Method * -Path '/')
 
-                $result | Should -BeOfType System.Collections.Hashtable
-                $result.Logic.ToString() | Should -Be ({ Write-Host 'Test' }).ToString()
+                $result | Should-HaveType System.Collections.Hashtable
+                $result.Logic.ToString() | Should-Be ({ Write-Host 'Test' }).ToString()
             }
 
             It 'Returns logic and parameters for parameterised route' {
                 $PodeContext.Server = @{ 'Routes' = @{ 'GET' = @{ '/(?<userId>[^\/]+?)' = @(@{ 'Root' = '/'; 'Logic' = { Write-Host 'Test' }; }); }; }; }
                 $result = (Find-PodeRoute -Method GET -Path '/123')
 
-                $result | Should -BeOfType System.Collections.Hashtable
-                $result.Logic.ToString() | Should -Be ({ Write-Host 'Test' }).ToString()
+                $result | Should-HaveType System.Collections.Hashtable
+                $result.Logic.ToString() | Should-Be ({ Write-Host 'Test' }).ToString()
             }
         }
     }
@@ -93,15 +93,15 @@ InModuleScope -ModuleName 'Pode' {
             Add-PodeStaticRoute -Path '/assets' -Source './assets'
 
             $route = $PodeContext.Server.Routes['static']
-            $route | Should -Not -Be $null
-            $route.ContainsKey('/assets[/]{0,1}(?<file>.*)') | Should -Be $true
-            $route['/assets[/]{0,1}(?<file>.*)'].Source | Should -Be './assets'
+            $route | Should-NotBeNull
+            $route.ContainsKey('/assets[/]{0,1}(?<file>.*)') | Should-Be $true
+            $route['/assets[/]{0,1}(?<file>.*)'].Source | Should-Be './assets'
         }
 
         It 'Throws error when adding static route for non-existing folder' {
             Mock Test-PodePath { return $false }
             $PodeContext.Server = @{ 'Routes' = @{ 'STATIC' = @{}; }; 'Root' = $pwd; FindEndpoints = @{} }
-            { Add-PodeStaticRoute -Path '/assets' -Source './assets' } | Should -Throw -ExpectedMessage ($PodeLocale.sourcePathDoesNotExistForStaticRouteExceptionMessage -f '*', '*/assets' ) #'*does not exist*'
+            { Add-PodeStaticRoute -Path '/assets' -Source './assets' } | Should-Throw -ExceptionMessage ($PodeLocale.sourcePathDoesNotExistForStaticRouteExceptionMessage -f '*', '*/assets' ) #'*does not exist*'
         }
     }
 
@@ -127,15 +127,15 @@ InModuleScope -ModuleName 'Pode' {
             Add-PodeRoute -Method Get -Path '/users' -ScriptBlock { Write-Host 'hello' }
 
             $routes = $PodeContext.Server.Routes['get']
-            $routes | Should -Not -Be $null
-            $routes.Contains('/users') | Should -Be $true
-            $routes['/users'].Length | Should -Be 1
+            $routes | Should-NotBeNull
+            $routes.Contains('/users') | Should-Be $true
+            $routes['/users'].Length | Should-Be 1
 
             Remove-PodeRoute -Method Get -Path '/users'
 
             $routes = $PodeContext.Server.Routes['get']
-            $routes.Count | Should -Be 0
-            $routes.Contains('/users') | Should -Be $false
+            $routes.Count | Should-Be 0
+            $routes.Contains('/users') | Should-Be $false
         }
 
         It 'Adds two routes with simple url, and then removes one' {
@@ -146,32 +146,32 @@ InModuleScope -ModuleName 'Pode' {
             Add-PodeRoute -Method Get -Path '/users' -EndpointName user -ScriptBlock { Write-Host 'hello' }
 
             $routes = $PodeContext.Server.Routes['get']
-            $routes | Should -Not -Be $null
-            $routes.Contains('/users') | Should -Be $true
-            $routes['/users'].Length | Should -Be 2
+            $routes | Should-NotBeNull
+            $routes.Contains('/users') | Should-Be $true
+            $routes['/users'].Length | Should-Be 2
 
             Remove-PodeRoute -Method Get -Path '/users'
 
             $routes = $PodeContext.Server.Routes['get']
-            $routes.Count | Should -Be 1
-            $routes.Contains('/users') | Should -Be $true
-            $routes['/users'].Length | Should -Be 1
+            $routes.Count | Should-Be 1
+            $routes.Contains('/users') | Should-Be $true
+            $routes['/users'].Length | Should-Be 1
         }
 
         It 'Removes a route and cleans up OpenAPI operationId' {
             Add-PodeRoute -PassThru -Method Get -Path '/users' -ScriptBlock { Write-Host 'hello' } | Set-PodeOARouteInfo -Summary 'Test user' -OperationId 'getUsers'
 
             $routes = $PodeContext.Server.Routes['GET']
-            $routes | Should -Not -Be $null
-            $routes.Contains('/users') | Should -Be $true
-            $routes['/users'].Length | Should -Be 1
+            $routes | Should-NotBeNull
+            $routes.Contains('/users') | Should-Be $true
+            $routes['/users'].Length | Should-Be 1
 
             Remove-PodeRoute -Method Get -Path '/users'
 
             $routes = $PodeContext.Server.Routes['GET']
-            $routes.Count | Should -Be 0
-            $routes.Contains('/users') | Should -Be $false
-            $PodeContext.Server.OpenAPI.Definitions.default.hiddenComponents.operationId | Should -Not -Contain 'getUsers'
+            $routes.Count | Should-Be 0
+            $routes.Contains('/users') | Should-Be $false
+            $PodeContext.Server.OpenAPI.Definitions.default.hiddenComponents.operationId | Should-NotContainCollection 'getUsers'
         }
 
         It 'Adds two routes and removes on route and cleans up OpenAPI operationId' {
@@ -181,17 +181,17 @@ InModuleScope -ModuleName 'Pode' {
             Add-PodeRoute -PassThru -Method Get -Path '/users' -EndpointName user -ScriptBlock { Write-Host 'hello' } | Set-PodeOARouteInfo -Summary 'Test user2' -OperationId 'getUsers2'
 
             $routes = $PodeContext.Server.Routes['GET']
-            $routes | Should -Not -Be $null
-            $routes.Contains('/users') | Should -Be $true
-            $routes['/users'].Length | Should -Be 2
+            $routes | Should-NotBeNull
+            $routes.Contains('/users') | Should-Be $true
+            $routes['/users'].Length | Should-Be 2
 
             Remove-PodeRoute -Method Get -Path '/users' -EndpointName 'user'
 
             $routes = $PodeContext.Server.Routes['GET']
-            $routes | Should -Not -Be $null
-            $routes.Contains('/users') | Should -Be $true
-            $routes['/users'].Length | Should -Be 1
-            $PodeContext.Server.OpenAPI.Definitions.default.hiddenComponents.operationId | Should -Not -Contain 'getUsers2'
+            $routes | Should-NotBeNull
+            $routes.Contains('/users') | Should-Be $true
+            $routes['/users'].Length | Should-Be 1
+            $PodeContext.Server.OpenAPI.Definitions.default.hiddenComponents.operationId | Should-NotContainCollection 'getUsers2'
         }
     }
 
@@ -209,15 +209,15 @@ InModuleScope -ModuleName 'Pode' {
             Add-PodeStaticRoute -Path '/assets' -Source './assets'
 
             $routes = $PodeContext.Server.Routes['static']
-            $routes | Should -Not -Be $null
-            $routes.Contains('/assets[/]{0,1}(?<file>.*)') | Should -Be $true
-            $routes['/assets[/]{0,1}(?<file>.*)'].Source | Should -Be './assets'
+            $routes | Should-NotBeNull
+            $routes.Contains('/assets[/]{0,1}(?<file>.*)') | Should-Be $true
+            $routes['/assets[/]{0,1}(?<file>.*)'].Source | Should-Be './assets'
 
             Remove-PodeStaticRoute -Path '/assets'
 
             $routes = $PodeContext.Server.Routes['static']
-            $routes.Count | Should -Be 0
-            $routes.Contains('/assets[/]{0,1}(?<file>.*)') | Should -Be $false
+            $routes.Count | Should-Be 0
+            $routes.Contains('/assets[/]{0,1}(?<file>.*)') | Should-Be $false
         }
     }
 
@@ -243,18 +243,18 @@ InModuleScope -ModuleName 'Pode' {
             Add-PodeRoute -Method POST -Path '/messages' -ScriptBlock { Write-Host 'hello2' }
 
             $routes = $PodeContext.Server.Routes['get']
-            $routes.ContainsKey('/users') | Should -Be $true
+            $routes.ContainsKey('/users') | Should-Be $true
 
             $routes = $PodeContext.Server.Routes['post']
-            $routes.ContainsKey('/messages') | Should -Be $true
+            $routes.ContainsKey('/messages') | Should-Be $true
 
             Clear-PodeRoutes
 
             $routes = $PodeContext.Server.Routes['get']
-            $routes.ContainsKey('/users') | Should -Be $false
+            $routes.ContainsKey('/users') | Should-Be $false
 
             $routes = $PodeContext.Server.Routes['post']
-            $routes.ContainsKey('/messages') | Should -Be $false
+            $routes.ContainsKey('/messages') | Should-Be $false
         }
 
         It 'Adds routes for methods, and clears one method' {
@@ -262,18 +262,18 @@ InModuleScope -ModuleName 'Pode' {
             Add-PodeRoute -Method POST -Path '/messages' -ScriptBlock { Write-Host 'hello2' }
 
             $routes = $PodeContext.Server.Routes['get']
-            $routes.ContainsKey('/users') | Should -Be $true
+            $routes.ContainsKey('/users') | Should-Be $true
 
             $routes = $PodeContext.Server.Routes['post']
-            $routes.ContainsKey('/messages') | Should -Be $true
+            $routes.ContainsKey('/messages') | Should-Be $true
 
             Clear-PodeRoutes -Method Get
 
             $routes = $PodeContext.Server.Routes['get']
-            $routes.ContainsKey('/users') | Should -Be $false
+            $routes.ContainsKey('/users') | Should-Be $false
 
             $routes = $PodeContext.Server.Routes['post']
-            $routes.ContainsKey('/messages') | Should -Be $true
+            $routes.ContainsKey('/messages') | Should-Be $true
         }
     }
 
@@ -288,14 +288,14 @@ InModuleScope -ModuleName 'Pode' {
             Add-PodeStaticRoute -Path '/images' -Source './images'
 
             $routes = $PodeContext.Server.Routes['static']
-            $routes.ContainsKey('/assets[/]{0,1}(?<file>.*)') | Should -Be $true
-            $routes.ContainsKey('/images[/]{0,1}(?<file>.*)') | Should -Be $true
+            $routes.ContainsKey('/assets[/]{0,1}(?<file>.*)') | Should-Be $true
+            $routes.ContainsKey('/images[/]{0,1}(?<file>.*)') | Should-Be $true
 
             Clear-PodeStaticRoutes
 
             $routes = $PodeContext.Server.Routes['static']
-            $routes.ContainsKey('/assets[/]{0,1}(?<file>.*)') | Should -Be $false
-            $routes.ContainsKey('/images[/]{0,1}(?<file>.*)') | Should -Be $false
+            $routes.ContainsKey('/assets[/]{0,1}(?<file>.*)') | Should-Be $false
+            $routes.ContainsKey('/images[/]{0,1}(?<file>.*)') | Should-Be $false
         }
     }
 
@@ -312,44 +312,44 @@ InModuleScope -ModuleName 'Pode' {
             }
         }
         It 'Throws invalid method error for no method' {
-            { Add-PodeRoute -Method 'MOO' -Path '/' -ScriptBlock {} } | Should -Throw -ErrorId 'ParameterArgumentValidationError,Add-PodeRoute'
+            { Add-PodeRoute -Method 'MOO' -Path '/' -ScriptBlock {} } | Should-Throw -FullyQualifiedErrorId 'ParameterArgumentValidationError,Add-PodeRoute'
         }
 
         It 'Throws null route parameter error' {
-            { Add-PodeRoute -Method GET -Path $null -ScriptBlock {} } | Should -Throw -ErrorId 'ParameterArgumentValidationErrorEmptyStringNotAllowed,Add-PodeRoute'#-ExpectedMessage
+            { Add-PodeRoute -Method GET -Path $null -ScriptBlock {} } | Should-Throw -FullyQualifiedErrorId 'ParameterArgumentValidationErrorEmptyStringNotAllowed,Add-PodeRoute'#-ExpectedMessage
         }
 
         It 'Throws empty route parameter error' {
-            { Add-PodeRoute -Method GET -Path ([string]::Empty) -ScriptBlock {} } | Should -Throw -ErrorId 'ParameterArgumentValidationErrorEmptyStringNotAllowed,Add-PodeRoute'
+            { Add-PodeRoute -Method GET -Path ([string]::Empty) -ScriptBlock {} } | Should-Throw -FullyQualifiedErrorId 'ParameterArgumentValidationErrorEmptyStringNotAllowed,Add-PodeRoute'
         }
 
         It 'Throws error when scriptblock and file path supplied' {
-            { Add-PodeRoute -Method GET -Path '/' -ScriptBlock { write-host 'hi' } -FilePath './path' } | Should -Throw -ErrorId 'AmbiguousParameterSet,Add-PodeRoute'
+            { Add-PodeRoute -Method GET -Path '/' -ScriptBlock { write-host 'hi' } -FilePath './path' } | Should-Throw -FullyQualifiedErrorId 'AmbiguousParameterSet,Add-PodeRoute'
         }
 
         It 'Throws error when file path is a directory' {
             Mock Get-PodeRelativePath { return $Path }
             Mock Test-PodePath { return $true }
             # cannot be a wildcard or a directory
-            { Add-PodeRoute -Method GET -Path '/' -FilePath './path' } | Should -Throw -ExpectedMessage ($PodeLocale.invalidPathWildcardOrDirectoryExceptionMessage -f './path')
+            { Add-PodeRoute -Method GET -Path '/' -FilePath './path' } | Should-Throw -ExceptionMessage ($PodeLocale.invalidPathWildcardOrDirectoryExceptionMessage -f './path')
         }
 
         It 'Throws error when file path is a wildcard' {
             Mock Get-PodeRelativePath { return $Path }
             Mock Test-PodePath { return $true }
-            { Add-PodeRoute -Method GET -Path '/' -FilePath './path/*' } | Should -Throw -ExpectedMessage ($PodeLocale.invalidPathWildcardOrDirectoryExceptionMessage -f './path/*') #'*cannot be a wildcard or a directory*'
+            { Add-PodeRoute -Method GET -Path '/' -FilePath './path/*' } | Should-Throw -ExceptionMessage ($PodeLocale.invalidPathWildcardOrDirectoryExceptionMessage -f './path/*') #'*cannot be a wildcard or a directory*'
         }
 
         It 'Throws error because no scriptblock supplied' {
 
             #     ?*[] can be escaped using backtick, ex `*.
             $expectedMessage = ($PodeLocale.noLogicPassedForMethodRouteExceptionMessage -f 'GET', '/').Replace('[', '`[').Replace(']', '`]')
-            { Add-PodeRoute -Method GET -Path '/' -ScriptBlock {} } | Should -Throw -ExpectedMessage $expectedMessage # '*No logic passed*'
+            { Add-PodeRoute -Method GET -Path '/' -ScriptBlock {} } | Should-Throw -ExceptionMessage $expectedMessage # '*No logic passed*'
             # -Throw -ExpectedMessage $expectedMessage # '*No logic passed*'
         }
 
         It 'Throws error because only querystring has been given' {
-            { Add-PodeRoute -Method GET -Path '?k=v' -ScriptBlock { write-host 'hi' } } | Should -Throw -ExpectedMessage $PodeLocale.noPathSuppliedForRouteExceptionMessage #'*No path supplied*'
+            { Add-PodeRoute -Method GET -Path '?k=v' -ScriptBlock { write-host 'hi' } } | Should-Throw -ExceptionMessage $PodeLocale.noPathSuppliedForRouteExceptionMessage #'*No path supplied*'
         }
 
         It 'Throws error because route already exists' {
@@ -359,24 +359,24 @@ InModuleScope -ModuleName 'Pode' {
                 }
             }
             $expectedMessage = ($PodeLocale.methodPathAlreadyDefinedExceptionMessage -f 'GET', '/').Replace('[', '`[').Replace(']', '`]')
-            { Add-PodeRoute -Method GET -Path '/' -ScriptBlock { write-host 'hi' } } | Should -Throw -ExpectedMessage $expectedMessage #'*already defined*'
+            { Add-PodeRoute -Method GET -Path '/' -ScriptBlock { write-host 'hi' } } | Should-Throw -ExceptionMessage $expectedMessage #'*already defined*'
         }
 
         It 'Throws error on GET route for endpoint name not existing' {
-            { Add-PodeRoute -Method GET -Path '/users' -ScriptBlock { Write-Host 'hello' } -EndpointName 'test' } | Should -Throw -ExpectedMessage ($PodeLocale.endpointNameNotExistExceptionMessage -f 'Test') #*does not exist*'
+            { Add-PodeRoute -Method GET -Path '/users' -ScriptBlock { Write-Host 'hello' } -EndpointName 'test' } | Should-Throw -ExceptionMessage ($PodeLocale.endpointNameNotExistExceptionMessage -f 'Test') #*does not exist*'
         }
 
         It 'Adds route with simple url' {
             Add-PodeRoute -Method GET -Path '/users' -ScriptBlock { Write-Host 'hello' }
 
             $routes = $PodeContext.Server.Routes['get']
-            $routes | Should -Not -Be $null
-            $routes.ContainsKey('/users') | Should -Be $true
-            $routes['/users'] | Should -Not -Be $null
-            $routes['/users'].Length | Should -Be 1
-            $routes['/users'][0].Logic.ToString() | Should -Be ({ Write-Host 'hello' }).ToString()
-            $routes['/users'][0].Middleware | Should -Be $null
-            $routes['/users'][0].ContentType | Should -Be ([string]::Empty)
+            $routes | Should-NotBeNull
+            $routes.ContainsKey('/users') | Should-Be $true
+            $routes['/users'] | Should-NotBeNull
+            $routes['/users'].Length | Should-Be 1
+            $routes['/users'][0].Logic.ToString() | Should-Be ({ Write-Host 'hello' }).ToString()
+            $routes['/users'][0].Middleware | Should-BeNull
+            $routes['/users'][0].ContentType | Should-Be ([string]::Empty)
         }
 
         It 'Adds route with simple url and scriptblock from file path' {
@@ -387,13 +387,13 @@ InModuleScope -ModuleName 'Pode' {
             Add-PodeRoute -Method GET -Path '/users' -FilePath './path/route.ps1'
 
             $routes = $PodeContext.Server.Routes['get']
-            $routes | Should -Not -Be $null
-            $routes.ContainsKey('/users') | Should -Be $true
-            $routes['/users'] | Should -Not -Be $null
-            $routes['/users'].Length | Should -Be 1
-            $routes['/users'][0].Logic.ToString() | Should -Be ({ Write-Host 'bye' }).ToString()
-            $routes['/users'][0].Middleware | Should -Be $null
-            $routes['/users'][0].ContentType | Should -Be ([string]::Empty)
+            $routes | Should-NotBeNull
+            $routes.ContainsKey('/users') | Should-Be $true
+            $routes['/users'] | Should-NotBeNull
+            $routes['/users'].Length | Should-Be 1
+            $routes['/users'][0].Logic.ToString() | Should-Be ({ Write-Host 'bye' }).ToString()
+            $routes['/users'][0].Middleware | Should-BeNull
+            $routes['/users'][0].ContentType | Should-Be ([string]::Empty)
         }
 
         Mock Test-PodePath { return $false }
@@ -402,13 +402,13 @@ InModuleScope -ModuleName 'Pode' {
             Add-PodeRoute -Method GET -Path '/users' -ContentType 'application/json' -ScriptBlock { Write-Host 'hello' }
 
             $routes = $PodeContext.Server.Routes['get']
-            $routes | Should -Not -Be $null
-            $routes.ContainsKey('/users') | Should -Be $true
-            $routes['/users'] | Should -Not -Be $null
-            $routes['/users'].Length | Should -Be 1
-            $routes['/users'][0].Logic.ToString() | Should -Be ({ Write-Host 'hello' }).ToString()
-            $routes['/users'][0].Middleware | Should -Be $null
-            $routes['/users'][0].ContentType | Should -Be 'application/json'
+            $routes | Should-NotBeNull
+            $routes.ContainsKey('/users') | Should-Be $true
+            $routes['/users'] | Should-NotBeNull
+            $routes['/users'].Length | Should-Be 1
+            $routes['/users'][0].Logic.ToString() | Should-Be ({ Write-Host 'hello' }).ToString()
+            $routes['/users'][0].Middleware | Should-BeNull
+            $routes['/users'][0].ContentType | Should-Be 'application/json'
         }
 
         It 'Adds route with simple url with default content type' {
@@ -422,13 +422,13 @@ InModuleScope -ModuleName 'Pode' {
             Add-PodeRoute -Method GET -Path '/users' -ScriptBlock { Write-Host 'hello' }
 
             $routes = $PodeContext.Server.Routes['get']
-            $routes | Should -Not -Be $null
-            $routes.ContainsKey('/users') | Should -Be $true
-            $routes['/users'] | Should -Not -Be $null
-            $routes['/users'].Length | Should -Be 1
-            $routes['/users'][0].Logic.ToString() | Should -Be ({ Write-Host 'hello' }).ToString()
-            $routes['/users'][0].Middleware | Should -Be $null
-            $routes['/users'][0].ContentType | Should -Be 'text/xml'
+            $routes | Should-NotBeNull
+            $routes.ContainsKey('/users') | Should-Be $true
+            $routes['/users'] | Should-NotBeNull
+            $routes['/users'].Length | Should-Be 1
+            $routes['/users'][0].Logic.ToString() | Should-Be ({ Write-Host 'hello' }).ToString()
+            $routes['/users'][0].Middleware | Should-BeNull
+            $routes['/users'][0].ContentType | Should-Be 'text/xml'
         }
 
         It 'Adds route with simple url with route pattern content type' {
@@ -441,94 +441,94 @@ InModuleScope -ModuleName 'Pode' {
             Add-PodeRoute -Method GET -Path '/users' -ScriptBlock { Write-Host 'hello' }
 
             $routes = $PodeContext.Server.Routes['get']
-            $routes | Should -Not -Be $null
-            $routes.ContainsKey('/users') | Should -Be $true
-            $routes['/users'] | Should -Not -Be $null
-            $routes['/users'].Length | Should -Be 1
-            $routes['/users'][0].Logic.ToString() | Should -Be ({ Write-Host 'hello' }).ToString()
-            $routes['/users'][0].Middleware | Should -Be $null
-            $routes['/users'][0].ContentType | Should -Be 'text/plain'
+            $routes | Should-NotBeNull
+            $routes.ContainsKey('/users') | Should-Be $true
+            $routes['/users'] | Should-NotBeNull
+            $routes['/users'].Length | Should-Be 1
+            $routes['/users'][0].Logic.ToString() | Should-Be ({ Write-Host 'hello' }).ToString()
+            $routes['/users'][0].Middleware | Should-BeNull
+            $routes['/users'][0].ContentType | Should-Be 'text/plain'
         }
 
         It 'Adds route with middleware supplied as scriptblock and no logic' {
             Add-PodeRoute -Method GET -Path '/users' -Middleware ({ Write-Host 'middle' }) -ScriptBlock {}
 
             $route = $PodeContext.Server.Routes['get']
-            $route | Should -Not -Be $null
+            $route | Should-NotBeNull
 
             $route = $route['/users']
-            $route | Should -Not -Be $null
+            $route | Should-NotBeNull
 
-            $route.Middleware.Logic.ToString() | Should -Be ({ Write-Host 'middle' }).ToString()
-            $route.Logic | Should -Be ({}).ToString()
+            $route.Middleware.Logic.ToString() | Should-Be ({ Write-Host 'middle' }).ToString()
+            $route.Logic | Should-Be ({}).ToString()
         }
 
         It 'Adds route with middleware supplied as hashtable with null logic' {
-            { Add-PodeRoute -Method GET -Path '/users' -Middleware (@{ 'Logic' = $null }) -ScriptBlock {} } | Should -Throw -ExpectedMessage $PodeLocale.hashtableMiddlewareNoLogicExceptionMessage #'*no logic defined*'
+            { Add-PodeRoute -Method GET -Path '/users' -Middleware (@{ 'Logic' = $null }) -ScriptBlock {} } | Should-Throw -ExceptionMessage $PodeLocale.hashtableMiddlewareNoLogicExceptionMessage #'*no logic defined*'
         }
 
         It 'Adds route with middleware supplied as hashtable with invalid type logic' {
-            { Add-PodeRoute -Method GET -Path '/users' -Middleware (@{ 'Logic' = 74 }) -ScriptBlock {} } | Should -Throw -ExpectedMessage ($PodeLocale.invalidLogicTypeInHashtableMiddlewareExceptionMessage -f 'Int32') #'*invalid logic type*'
+            { Add-PodeRoute -Method GET -Path '/users' -Middleware (@{ 'Logic' = 74 }) -ScriptBlock {} } | Should-Throw -ExceptionMessage ($PodeLocale.invalidLogicTypeInHashtableMiddlewareExceptionMessage -f 'Int32') #'*invalid logic type*'
         }
 
         It 'Adds route with invalid middleware type' {
-            { Add-PodeRoute -Method GET -Path '/users' -Middleware 74 -ScriptBlock {} } | Should -Throw -ExpectedMessage ($PodeLocale.invalidMiddlewareTypeExceptionMessage -f 'Int32') #*invalid type*'
+            { Add-PodeRoute -Method GET -Path '/users' -Middleware 74 -ScriptBlock {} } | Should-Throw -ExceptionMessage ($PodeLocale.invalidMiddlewareTypeExceptionMessage -f 'Int32') #*invalid type*'
         }
 
         It 'Adds route with middleware supplied as hashtable and empty logic' {
             Add-PodeRoute -Method GET -Path '/users' -Middleware (@{ 'Logic' = { Write-Host 'middle' }; 'Arguments' = 'test' }) -ScriptBlock {}
 
             $routes = $PodeContext.Server.Routes['get']
-            $routes | Should -Not -Be $null
+            $routes | Should-NotBeNull
 
             $routes = $routes['/users']
-            $routes | Should -Not -Be $null
-            $routes.Length | Should -Be 1
+            $routes | Should-NotBeNull
+            $routes.Length | Should-Be 1
 
-            $routes[0].Logic.ToString() | Should -Be ({}).ToString()
-            $routes[0].Endpoint.Protocol | Should -Be ''
-            $routes[0].Endpoint.Address | Should -Be ''
+            $routes[0].Logic.ToString() | Should-Be ({}).ToString()
+            $routes[0].Endpoint.Protocol | Should-Be ''
+            $routes[0].Endpoint.Address | Should-Be ''
 
-            $routes[0].Middleware.Length | Should -Be 1
-            $routes[0].Middleware[0].Logic.ToString() | Should -Be ({ Write-Host 'middle' }).ToString()
-            $routes[0].Middleware[0].Arguments | Should -Be 'test'
+            $routes[0].Middleware.Length | Should-Be 1
+            $routes[0].Middleware[0].Logic.ToString() | Should-Be ({ Write-Host 'middle' }).ToString()
+            $routes[0].Middleware[0].Arguments | Should-Be 'test'
         }
 
         It 'Adds route with middleware supplied as hashtable and no logic' {
             Add-PodeRoute -Method GET -Path '/users' -Middleware (@{ 'Logic' = { Write-Host 'middle' }; 'Arguments' = 'test' }) -ScriptBlock {}
 
             $routes = $PodeContext.Server.Routes['get']
-            $routes | Should -Not -Be $null
+            $routes | Should-NotBeNull
 
             $routes = $routes['/users']
-            $routes | Should -Not -Be $null
-            $routes.Length | Should -Be 1
+            $routes | Should-NotBeNull
+            $routes.Length | Should-Be 1
 
-            $routes[0].Logic.ToString() | Should -Be ({}).ToString()
-            $routes[0].Endpoint.Protocol | Should -Be ''
-            $routes[0].Endpoint.Address | Should -Be ''
+            $routes[0].Logic.ToString() | Should-Be ({}).ToString()
+            $routes[0].Endpoint.Protocol | Should-Be ''
+            $routes[0].Endpoint.Address | Should-Be ''
 
-            $routes[0].Middleware.Length | Should -Be 1
-            $routes[0].Middleware[0].Logic.ToString() | Should -Be ({ Write-Host 'middle' }).ToString()
-            $routes[0].Middleware[0].Arguments | Should -Be 'test'
+            $routes[0].Middleware.Length | Should-Be 1
+            $routes[0].Middleware[0].Logic.ToString() | Should-Be ({ Write-Host 'middle' }).ToString()
+            $routes[0].Middleware[0].Arguments | Should-Be 'test'
         }
 
         It 'Adds route with middleware and logic supplied' {
             Add-PodeRoute -Method GET -Path '/users' -Middleware { Write-Host 'middle' } -ScriptBlock { Write-Host 'logic' }
 
             $routes = $PodeContext.Server.Routes['get']
-            $routes | Should -Not -Be $null
+            $routes | Should-NotBeNull
 
             $routes = $routes['/users']
-            $routes | Should -Not -Be $null
-            $routes.Length | Should -Be 1
+            $routes | Should-NotBeNull
+            $routes.Length | Should-Be 1
 
-            $routes[0].Logic.ToString() | Should -Be ({ Write-Host 'logic' }).ToString()
-            $routes[0].Endpoint.Protocol | Should -Be ''
-            $routes[0].Endpoint.Address | Should -Be ''
+            $routes[0].Logic.ToString() | Should-Be ({ Write-Host 'logic' }).ToString()
+            $routes[0].Endpoint.Protocol | Should-Be ''
+            $routes[0].Endpoint.Address | Should-Be ''
 
-            $routes[0].Middleware.Length | Should -Be 1
-            $routes[0].Middleware[0].Logic.ToString() | Should -Be ({ Write-Host 'middle' }).ToString()
+            $routes[0].Middleware.Length | Should-Be 1
+            $routes[0].Middleware[0].Logic.ToString() | Should-Be ({ Write-Host 'middle' }).ToString()
         }
 
         It 'Adds route with array of middleware and no logic supplied' {
@@ -538,17 +538,17 @@ InModuleScope -ModuleName 'Pode' {
             ) -ScriptBlock {}
 
             $routes = $PodeContext.Server.Routes['get']
-            $routes | Should -Not -Be $null
+            $routes | Should-NotBeNull
 
             $routes = $routes['/users']
-            $routes | Should -Not -Be $null
-            $routes.Length | Should -Be 1
+            $routes | Should-NotBeNull
+            $routes.Length | Should-Be 1
 
-            $routes[0].Logic.ToString() | Should -Be ({}).ToString()
+            $routes[0].Logic.ToString() | Should-Be ({}).ToString()
 
-            $routes[0].Middleware.Length | Should -Be 2
-            $routes[0].Middleware[0].Logic.ToString() | Should -Be ({ Write-Host 'middle1' }).ToString()
-            $routes[0].Middleware[1].Logic.ToString() | Should -Be ({ Write-Host 'middle2' }).ToString()
+            $routes[0].Middleware.Length | Should-Be 2
+            $routes[0].Middleware[0].Logic.ToString() | Should-Be ({ Write-Host 'middle1' }).ToString()
+            $routes[0].Middleware[1].Logic.ToString() | Should-Be ({ Write-Host 'middle2' }).ToString()
         }
 
         It 'Adds route with array of middleware and logic supplied' {
@@ -558,74 +558,74 @@ InModuleScope -ModuleName 'Pode' {
             ) -ScriptBlock { Write-Host 'logic' }
 
             $route = $PodeContext.Server.Routes['get']
-            $route | Should -Not -Be $null
+            $route | Should-NotBeNull
 
             $route = $route['/users']
-            $route | Should -Not -Be $null
+            $route | Should-NotBeNull
 
-            $route.Logic.ToString() | Should -Be ({ Write-Host 'logic' }).ToString()
-            $route.Middleware.Length | Should -Be 2
-            $route.Middleware[0].Logic.ToString() | Should -Be ({ Write-Host 'middle1' }).ToString()
-            $route.Middleware[1].Logic.ToString() | Should -Be ({ Write-Host 'middle2' }).ToString()
+            $route.Logic.ToString() | Should-Be ({ Write-Host 'logic' }).ToString()
+            $route.Middleware.Length | Should-Be 2
+            $route.Middleware[0].Logic.ToString() | Should-Be ({ Write-Host 'middle1' }).ToString()
+            $route.Middleware[1].Logic.ToString() | Should-Be ({ Write-Host 'middle2' }).ToString()
         }
 
         It 'Adds route with simple url and querystring' {
             Add-PodeRoute -Method GET -Path '/users?k=v' -ScriptBlock { Write-Host 'hello' }
 
             $route = $PodeContext.Server.Routes['get']
-            $route | Should -Not -Be $null
-            $route.ContainsKey('/users') | Should -Be $true
-            $route['/users'] | Should -Not -Be $null
-            $route['/users'].Logic.ToString() | Should -Be ({ Write-Host 'hello' }).ToString()
-            $route['/users'].Middleware | Should -Be $null
+            $route | Should-NotBeNull
+            $route.ContainsKey('/users') | Should-Be $true
+            $route['/users'] | Should-NotBeNull
+            $route['/users'].Logic.ToString() | Should-Be ({ Write-Host 'hello' }).ToString()
+            $route['/users'].Middleware | Should-BeNull
         }
 
         It 'Adds route with url parameters' {
             Add-PodeRoute -Method GET -Path '/users/:userId' -ScriptBlock { Write-Host 'hello' }
 
             $route = $PodeContext.Server.Routes['get']
-            $route | Should -Not -Be $null
-            $route.ContainsKey('/users/(?<userId>[^\/]+?)') | Should -Be $true
-            $route['/users/(?<userId>[^\/]+?)'] | Should -Not -Be $null
-            $route['/users/(?<userId>[^\/]+?)'].Logic.ToString() | Should -Be ({ Write-Host 'hello' }).ToString()
-            $route['/users/(?<userId>[^\/]+?)'].Middleware | Should -Be $null
+            $route | Should-NotBeNull
+            $route.ContainsKey('/users/(?<userId>[^\/]+?)') | Should-Be $true
+            $route['/users/(?<userId>[^\/]+?)'] | Should-NotBeNull
+            $route['/users/(?<userId>[^\/]+?)'].Logic.ToString() | Should-Be ({ Write-Host 'hello' }).ToString()
+            $route['/users/(?<userId>[^\/]+?)'].Middleware | Should-BeNull
         }
 
         It 'Adds route with url parameters and querystring' {
             Add-PodeRoute -Method GET -Path '/users/:userId?k=v' -ScriptBlock { Write-Host 'hello' }
 
             $route = $PodeContext.Server.Routes['get']
-            $route | Should -Not -Be $null
-            $route.ContainsKey('/users/(?<userId>[^\/]+?)') | Should -Be $true
-            $route['/users/(?<userId>[^\/]+?)'] | Should -Not -Be $null
-            $route['/users/(?<userId>[^\/]+?)'].Logic.ToString() | Should -Be ({ Write-Host 'hello' }).ToString()
-            $route['/users/(?<userId>[^\/]+?)'].Middleware | Should -Be $null
+            $route | Should-NotBeNull
+            $route.ContainsKey('/users/(?<userId>[^\/]+?)') | Should-Be $true
+            $route['/users/(?<userId>[^\/]+?)'] | Should-NotBeNull
+            $route['/users/(?<userId>[^\/]+?)'].Logic.ToString() | Should-Be ({ Write-Host 'hello' }).ToString()
+            $route['/users/(?<userId>[^\/]+?)'].Middleware | Should-BeNull
         }
     }
 
     Describe 'Convert-PodeFunctionVerbToHttpMethod' {
         It 'Returns POST for no Verb' {
-            Convert-PodeFunctionVerbToHttpMethod -Verb ([string]::Empty) | Should -Be 'POST'
+            Convert-PodeFunctionVerbToHttpMethod -Verb ([string]::Empty) | Should-Be 'POST'
         }
 
         It 'Returns POST' {
-            Convert-PodeFunctionVerbToHttpMethod -Verb Invoke | Should -Be 'POST'
+            Convert-PodeFunctionVerbToHttpMethod -Verb Invoke | Should-Be 'POST'
         }
 
         It 'Returns GET' {
-            Convert-PodeFunctionVerbToHttpMethod -Verb Find | Should -Be 'GET'
+            Convert-PodeFunctionVerbToHttpMethod -Verb Find | Should-Be 'GET'
         }
 
         It 'Returns PUT' {
-            Convert-PodeFunctionVerbToHttpMethod -Verb Set | Should -Be 'PUT'
+            Convert-PodeFunctionVerbToHttpMethod -Verb Set | Should-Be 'PUT'
         }
 
         It 'Returns PATCH' {
-            Convert-PodeFunctionVerbToHttpMethod -Verb Edit | Should -Be 'PATCH'
+            Convert-PodeFunctionVerbToHttpMethod -Verb Edit | Should-Be 'PATCH'
         }
 
         It 'Returns DELETE' {
-            Convert-PodeFunctionVerbToHttpMethod -Verb Remove | Should -Be 'DELETE'
+            Convert-PodeFunctionVerbToHttpMethod -Verb Remove | Should-Be 'DELETE'
         }
     }
 
@@ -638,31 +638,31 @@ InModuleScope -ModuleName 'Pode' {
             Mock Get-Module { return @{ ExportedCommands = @{ Keys = @('Some-ModuleCommand1', 'Some-ModuleCommand2') } } }
         }
         It 'Throws error when module does not contain command' {
-            { ConvertTo-PodeRoute -Module Example -Commands 'Get-ChildItem' } | Should -Throw -ExpectedMessage ($PodeLocale.moduleDoesNotContainFunctionExceptionMessage -f 'Example', 'Get-ChildItem') #'*does not contain function*'
+            { ConvertTo-PodeRoute -Module Example -Commands 'Get-ChildItem' } | Should-Throw -ExceptionMessage ($PodeLocale.moduleDoesNotContainFunctionExceptionMessage -f 'Example', 'Get-ChildItem') #'*does not contain function*'
         }
 
         It 'Throws error for no commands' {
-            { ConvertTo-PodeRoute } | Should -Throw -ExpectedMessage $PodeLocale.noCommandsSuppliedToConvertToRoutesExceptionMessage # No commands supplied to convert to Routes.
+            { ConvertTo-PodeRoute } | Should-Throw -ExceptionMessage $PodeLocale.noCommandsSuppliedToConvertToRoutesExceptionMessage # No commands supplied to convert to Routes.
         }
 
         It 'Calls Add-PodeRoute twice for commands' {
             ConvertTo-PodeRoute -Commands @('Get-ChildItem', 'Invoke-Expression') -NoOpenApi
-            Should -Invoke Add-PodeRoute -Times 2 -Scope It
+            Should-Invoke Add-PodeRoute -Times 2 -Scope It
         }
 
         It 'Calls Add-PodeRoute twice for commands by pipe' {
             @('Get-ChildItem', 'Invoke-Expression') | ConvertTo-PodeRoute   -NoOpenApi
-            Should -Invoke Add-PodeRoute -Times 2 -Scope It
+            Should-Invoke Add-PodeRoute -Times 2 -Scope It
         }
 
         It 'Calls Add-PodeRoute twice for module commands' {
             ConvertTo-PodeRoute -Module Example -NoOpenApi
-            Should -Invoke Add-PodeRoute -Times 2 -Scope It
+            Should-Invoke Add-PodeRoute -Times 2 -Scope It
         }
 
         It 'Calls Add-PodeRoute once for module filtered commands' {
             ConvertTo-PodeRoute -Module Example -Commands 'Some-ModuleCommand1' -NoOpenApi
-            Should -Invoke Add-PodeRoute -Times 1 -Scope It
+            Should-Invoke Add-PodeRoute -Times 1 -Scope It
         }
     }
 
@@ -672,32 +672,32 @@ InModuleScope -ModuleName 'Pode' {
         }
 
         It 'Throws error for invalid Name' {
-            { Add-PodePage -Name 'Rick+Morty' -ScriptBlock {} } | Should -Throw -ExpectedMessage ($PodeLocale.pageNameShouldBeAlphaNumericExceptionMessage -f 'Rick+Morty' ) #'*should be a valid alphanumeric*'
+            { Add-PodePage -Name 'Rick+Morty' -ScriptBlock {} } | Should-Throw -ExceptionMessage ($PodeLocale.pageNameShouldBeAlphaNumericExceptionMessage -f 'Rick+Morty' ) #'*should be a valid alphanumeric*'
         }
 
         It 'Throws error for invalid ScriptBlock' {
-            { Add-PodePage -Name 'RickMorty' -ScriptBlock {} } | Should -Throw -ExpectedMessage $PodeLocale.nonEmptyScriptBlockRequiredForPageRouteExceptionMessage #'*non-empty scriptblock is required*'
+            { Add-PodePage -Name 'RickMorty' -ScriptBlock {} } | Should-Throw -ExceptionMessage $PodeLocale.nonEmptyScriptBlockRequiredForPageRouteExceptionMessage #'*non-empty scriptblock is required*'
         }
 
         It 'Throws error for invalid FilePath' {
             $PodeContext.Server = @{ 'Root' = $pwd }
-            { Add-PodePage -Name 'RickMorty' -FilePath './fake/path' } | Should -Throw -ExpectedMessage ($PodeLocale.pathNotExistExceptionMessage -f '*/fake/path') #'*the path does not exist*'
+            { Add-PodePage -Name 'RickMorty' -FilePath './fake/path' } | Should-Throw -ExceptionMessage ($PodeLocale.pathNotExistExceptionMessage -f '*/fake/path') #'*the path does not exist*'
         }
 
         It 'Call Add-PodeRoute once for ScriptBlock page' {
             Add-PodePage -Name 'Name' -ScriptBlock { Get-Service }
-            Should -Invoke Add-PodeRoute -Times 1 -Scope It
+            Should-Invoke Add-PodeRoute -Times 1 -Scope It
         }
 
         It 'Call Add-PodeRoute once for FilePath page' {
             Mock Get-PodeRelativePath { return $Path }
             Add-PodePage -Name 'Name' -FilePath './fake/path'
-            Should -Invoke Add-PodeRoute -Times 1 -Scope It
+            Should-Invoke Add-PodeRoute -Times 1 -Scope It
         }
 
         It 'Call Add-PodeRoute once for FilePath page' {
             Add-PodePage -Name 'Name' -View 'index'
-            Should -Invoke Add-PodeRoute -Times 1 -Scope It
+            Should-Invoke Add-PodeRoute -Times 1 -Scope It
         }
     }
 
@@ -705,84 +705,84 @@ InModuleScope -ModuleName 'Pode' {
         Context 'Static' {
             It 'Update route slashes' {
                 $in = '/route'
-                Update-PodeRouteSlash -Path $in -Static | Should -Be '/route[/]{0,1}(?<file>.*)'
+                Update-PodeRouteSlash -Path $in -Static | Should-Be '/route[/]{0,1}(?<file>.*)'
             }
 
             It 'Update route slashes, no slash' {
                 $in = 'route'
-                Update-PodeRouteSlash -Path $in -Static | Should -Be '/route[/]{0,1}(?<file>.*)'
+                Update-PodeRouteSlash -Path $in -Static | Should-Be '/route[/]{0,1}(?<file>.*)'
             }
 
             It 'Update route slashes, ending with wildcard' {
                 $in = '/route/*'
-                Update-PodeRouteSlash -Path $in -Static | Should -Be '/route[/]{0,1}(?<file>.*)'
+                Update-PodeRouteSlash -Path $in -Static | Should-Be '/route[/]{0,1}(?<file>.*)'
             }
 
             It 'Update route slashes, ending with wildcard, no slash' {
                 $in = 'route/*'
-                Update-PodeRouteSlash -Path $in -Static | Should -Be '/route[/]{0,1}(?<file>.*)'
+                Update-PodeRouteSlash -Path $in -Static | Should-Be '/route[/]{0,1}(?<file>.*)'
             }
 
             It 'Update route slashes, with midpoint wildcard' {
                 $in = '/route/*/ending'
-                Update-PodeRouteSlash -Path $in -Static | Should -Be '/route/.*/ending[/]{0,1}(?<file>.*)'
+                Update-PodeRouteSlash -Path $in -Static | Should-Be '/route/.*/ending[/]{0,1}(?<file>.*)'
             }
 
             It 'Update route slashes, with midpoint wildcard, no slash' {
                 $in = 'route/*/ending'
-                Update-PodeRouteSlash -Path $in -Static | Should -Be '/route/.*/ending[/]{0,1}(?<file>.*)'
+                Update-PodeRouteSlash -Path $in -Static | Should-Be '/route/.*/ending[/]{0,1}(?<file>.*)'
             }
 
             It 'Update route slashes, with midpoint wildcard, ending with wildcard' {
                 $in = '/route/*/ending/*'
-                Update-PodeRouteSlash -Path $in -Static | Should -Be '/route/.*/ending[/]{0,1}(?<file>.*)'
+                Update-PodeRouteSlash -Path $in -Static | Should-Be '/route/.*/ending[/]{0,1}(?<file>.*)'
             }
 
             It 'Update route slashes, with midpoint wildcard, ending with wildcard, no slash' {
                 $in = 'route/*/ending/*'
-                Update-PodeRouteSlash -Path $in -Static | Should -Be '/route/.*/ending[/]{0,1}(?<file>.*)'
+                Update-PodeRouteSlash -Path $in -Static | Should-Be '/route/.*/ending[/]{0,1}(?<file>.*)'
             }
         }
 
         Context 'Non Static' {
             It 'Update route slashes' {
                 $in = '/route'
-                Update-PodeRouteSlash -Path $in | Should -Be '/route'
+                Update-PodeRouteSlash -Path $in | Should-Be '/route'
             }
 
             It 'Update route slashes, no slash' {
                 $in = 'route'
-                Update-PodeRouteSlash -Path $in | Should -Be '/route'
+                Update-PodeRouteSlash -Path $in | Should-Be '/route'
             }
 
             It 'Update route slashes, ending with wildcard' {
                 $in = '/route/*'
-                Update-PodeRouteSlash -Path $in | Should -Be '/route/.*'
+                Update-PodeRouteSlash -Path $in | Should-Be '/route/.*'
             }
 
             It 'Update route slashes, ending with wildcard, no slash' {
                 $in = 'route/*'
-                Update-PodeRouteSlash -Path $in | Should -Be '/route/.*'
+                Update-PodeRouteSlash -Path $in | Should-Be '/route/.*'
             }
 
             It 'Update route slashes, with midpoint wildcard' {
                 $in = '/route/*/ending'
-                Update-PodeRouteSlash -Path $in | Should -Be '/route/.*/ending'
+                Update-PodeRouteSlash -Path $in | Should-Be '/route/.*/ending'
             }
 
             It 'Update route slashes, with midpoint wildcard, no slash' {
                 $in = 'route/*/ending'
-                Update-PodeRouteSlash -Path $in | Should -Be '/route/.*/ending'
+                Update-PodeRouteSlash -Path $in | Should-Be '/route/.*/ending'
             }
 
             It 'Update route slashes, with midpoint wildcard, ending with wildcard' {
                 $in = '/route/*/ending/*'
-                Update-PodeRouteSlash -Path $in | Should -Be '/route/.*/ending/.*'
+                Update-PodeRouteSlash -Path $in | Should-Be '/route/.*/ending/.*'
             }
 
             It 'Update route slashes, with midpoint wildcard, ending with wildcard, no slash' {
                 $in = 'route/*/ending/*'
-                Update-PodeRouteSlash -Path $in | Should -Be '/route/.*/ending/.*'
+                Update-PodeRouteSlash -Path $in | Should-Be '/route/.*/ending/.*'
             }
         }
     }
@@ -790,54 +790,54 @@ InModuleScope -ModuleName 'Pode' {
     Describe 'Resolve-PodePlaceholder' {
         It 'Update route placeholders, basic' {
             $in = 'route'
-            Resolve-PodePlaceholder -Path $in | Should -Be 'route'
+            Resolve-PodePlaceholder -Path $in | Should-Be 'route'
         }
 
         It 'Update route placeholders' {
             $in = ':route'
-            Resolve-PodePlaceholder -Path $in | Should -Be '(?<route>[^\/]+?)'
+            Resolve-PodePlaceholder -Path $in | Should-Be '(?<route>[^\/]+?)'
         }
 
         It 'Update route placeholders, double with no spacing' {
             $in = ':route:placeholder'
-            Resolve-PodePlaceholder -Path $in | Should -Be '(?<route>[^\/]+?)(?<placeholder>[^\/]+?)'
+            Resolve-PodePlaceholder -Path $in | Should-Be '(?<route>[^\/]+?)(?<placeholder>[^\/]+?)'
         }
 
         It 'Update route placeholders, double with double ::' {
             $in = '::route:placeholder'
-            Resolve-PodePlaceholder -Path $in | Should -Be ':(?<route>[^\/]+?)(?<placeholder>[^\/]+?)'
+            Resolve-PodePlaceholder -Path $in | Should-Be ':(?<route>[^\/]+?)(?<placeholder>[^\/]+?)'
         }
 
         It 'Update route placeholders, double with slash' {
             $in = ':route/:placeholder'
-            Resolve-PodePlaceholder -Path $in | Should -Be '(?<route>[^\/]+?)/(?<placeholder>[^\/]+?)'
+            Resolve-PodePlaceholder -Path $in | Should-Be '(?<route>[^\/]+?)/(?<placeholder>[^\/]+?)'
         }
 
         It 'Update route placeholders, no update' {
             $in = ': route'
-            Resolve-PodePlaceholder -Path $in | Should -Be ': route'
+            Resolve-PodePlaceholder -Path $in | Should-Be ': route'
         }
     }
 
     Describe 'Split-PodeRouteQuery' {
         It 'Split route, no split' {
             $in = 'route'
-            Split-PodeRouteQuery -Path $in | Should -Be 'route'
+            Split-PodeRouteQuery -Path $in | Should-Be 'route'
         }
 
         It 'Split route, split' {
             $in = 'route?'
-            Split-PodeRouteQuery -Path $in | Should -Be 'route'
+            Split-PodeRouteQuery -Path $in | Should-Be 'route'
         }
 
         It 'Split route, split' {
             $in = 'route?split'
-            Split-PodeRouteQuery -Path $in | Should -Be 'route'
+            Split-PodeRouteQuery -Path $in | Should-Be 'route'
         }
 
         It 'Split route, split, first character' {
             $in = '?route'
-            Split-PodeRouteQuery -Path $in | Should -Be ''
+            Split-PodeRouteQuery -Path $in | Should-Be ''
         }
     }
 
@@ -864,8 +864,8 @@ InModuleScope -ModuleName 'Pode' {
 
             $Result = Get-PodeRouteByUrl -Routes $Routes -EndpointName 'Example1'
 
-            $Result | Should -Not -Be $null
-            $Result | Should -Be $routeNameSet
+            $Result | Should-NotBeNull
+            $Result | Should-Be $routeNameSet
         }
 
         It 'No routes' {
@@ -873,7 +873,7 @@ InModuleScope -ModuleName 'Pode' {
 
             $Result = Get-PodeRouteByUrl -Routes $Routes -EndpointName 'Example1'
 
-            $Result | Should -Be $null
+            $Result | Should-BeNull
         }
 
         It 'Two routes, sorting' {
@@ -881,8 +881,8 @@ InModuleScope -ModuleName 'Pode' {
 
             $Result = Get-PodeRouteByUrl -Routes $Routes -EndpointName 'Example1'
 
-            $Result | Should -Not -Be $null
-            $Result | Should -Be $routeNameSet
+            $Result | Should-NotBeNull
+            $Result | Should-Be $routeNameSet
         }
     }
 
@@ -921,7 +921,7 @@ InModuleScope -ModuleName 'Pode' {
             Add-PodeStaticRoute -Path '/assets' -Source './assets'
 
             $routes = Get-PodeRoute
-            $routes.Length | Should -Be 4
+            $routes.Length | Should-Be 4
         }
 
         It 'Returns both routes for GET method' {
@@ -930,7 +930,7 @@ InModuleScope -ModuleName 'Pode' {
             Add-PodeRoute -Method Post -Path '/users' -ScriptBlock { Write-Host 'hello' }
 
             $routes = Get-PodeRoute -Method Get
-            $routes.Length | Should -Be 2
+            $routes.Length | Should-Be 2
         }
 
         It 'Returns one route for POST method' {
@@ -939,7 +939,7 @@ InModuleScope -ModuleName 'Pode' {
             Add-PodeRoute -Method Post -Path '/users' -ScriptBlock { Write-Host 'hello' }
 
             $routes = Get-PodeRoute -Method Post
-            $routes.Length | Should -Be 1
+            $routes.Length | Should-Be 1
         }
 
         It 'Returns both routes for users path' {
@@ -948,7 +948,7 @@ InModuleScope -ModuleName 'Pode' {
             Add-PodeRoute -Method Post -Path '/users' -ScriptBlock { Write-Host 'hello' }
 
             $routes = Get-PodeRoute -Path '/users'
-            $routes.Length | Should -Be 2
+            $routes.Length | Should-Be 2
         }
 
         It 'Returns route for placeholder path' {
@@ -957,7 +957,7 @@ InModuleScope -ModuleName 'Pode' {
             Add-PodeRoute -Method Post -Path '/users' -ScriptBlock { Write-Host 'hello' }
 
             $routes = Get-PodeRoute -Path '/users/:userId'
-            $routes.Length | Should -Be 1
+            $routes.Length | Should-Be 1
         }
 
         It 'Returns one route for users path and GET method' {
@@ -966,7 +966,7 @@ InModuleScope -ModuleName 'Pode' {
             Add-PodeRoute -Method Post -Path '/users' -ScriptBlock { Write-Host 'hello' }
 
             $routes = Get-PodeRoute -Method Get -Path '/users'
-            $routes.Length | Should -Be 1
+            $routes.Length | Should-Be 1
         }
 
         It 'Returns one route for users path and endpoint name user' {
@@ -977,9 +977,9 @@ InModuleScope -ModuleName 'Pode' {
             Add-PodeRoute -Method Get -Path '/users' -ScriptBlock { Write-Host 'hello' } -EndpointName admin
 
             $routes = @(Get-PodeRoute -Method Get -Path '/users' -EndpointName user)
-            $routes.Length | Should -Be 1
-            $routes[0].Endpoint.Name | Should -Be 'user'
-            $routes[0].Endpoint.Address | Should -Be '127.0.0.1:8080'
+            $routes.Length | Should-Be 1
+            $routes[0].Endpoint.Name | Should-Be 'user'
+            $routes[0].Endpoint.Address | Should-Be '127.0.0.1:8080'
         }
 
         It 'Returns both routes for users path and endpoint names' {
@@ -990,7 +990,7 @@ InModuleScope -ModuleName 'Pode' {
             Add-PodeRoute -Method Get -Path '/users' -ScriptBlock { Write-Host 'hello' } -EndpointName admin
 
             $routes = @(Get-PodeRoute -Method Get -Path '/users' -EndpointName user, admin)
-            $routes.Length | Should -Be 2
+            $routes.Length | Should-Be 2
         }
 
         It 'Returns both routes for user endpoint name' {
@@ -1001,7 +1001,7 @@ InModuleScope -ModuleName 'Pode' {
             Add-PodeRoute -Method Get -Path '/users2' -ScriptBlock { Write-Host 'hello' } -EndpointName user, admin
 
             $routes = @(Get-PodeRoute -Method Get -EndpointName user)
-            $routes.Length | Should -Be 2
+            $routes.Length | Should-Be 2
         }
     }
 
@@ -1018,7 +1018,7 @@ InModuleScope -ModuleName 'Pode' {
             Add-PodeStaticRoute -Path '/images' -Source './images'
 
             $routes = Get-PodeStaticRoute
-            $routes.Length | Should -Be 2
+            $routes.Length | Should-Be 2
         }
 
         It 'Returns one static route' {
@@ -1026,7 +1026,7 @@ InModuleScope -ModuleName 'Pode' {
             Add-PodeStaticRoute -Path '/images' -Source './images'
 
             $routes = Get-PodeStaticRoute -Path '/images'
-            $routes.Length | Should -Be 1
+            $routes.Length | Should-Be 1
         }
 
         It 'Returns one static route for endpoint name user' {
@@ -1039,9 +1039,9 @@ InModuleScope -ModuleName 'Pode' {
             Add-PodeStaticRoute -Path '/images' -Source './images' -EndpointName admin
 
             $routes = @(Get-PodeStaticRoute -Path '/images' -EndpointName user)
-            $routes.Length | Should -Be 1
-            $routes[0].Endpoint.Name | Should -Be 'user'
-            $routes[0].Endpoint.Address | Should -Be '127.0.0.1:8080'
+            $routes.Length | Should-Be 1
+            $routes[0].Endpoint.Name | Should-Be 'user'
+            $routes[0].Endpoint.Address | Should-Be '127.0.0.1:8080'
         }
 
         It 'Returns both routes for users path and endpoint names' {
@@ -1054,7 +1054,7 @@ InModuleScope -ModuleName 'Pode' {
             Add-PodeStaticRoute -Path '/images' -Source './images' -EndpointName admin
 
             $routes = @(Get-PodeStaticRoute -Path '/images' -EndpointName user, admin)
-            $routes.Length | Should -Be 2
+            $routes.Length | Should-Be 2
         }
 
         It 'Returns both routes for user endpoint' {
@@ -1067,22 +1067,22 @@ InModuleScope -ModuleName 'Pode' {
             Add-PodeStaticRoute -Path '/images2' -Source './images' -EndpointName user, admin
 
             $routes = @(Get-PodeStaticRoute -EndpointName user)
-            $routes.Length | Should -Be 2
+            $routes.Length | Should-Be 2
         }
     }
 
     Describe 'Find-PodeRouteTransferEncoding' {
         It 'Returns nothing' {
-            Find-PodeRouteTransferEncoding -Path '/users' | Should -Be ([string]::Empty)
+            Find-PodeRouteTransferEncoding -Path '/users' | Should-Be ([string]::Empty)
         }
 
         It 'Returns the passed encoding' {
-            Find-PodeRouteTransferEncoding -Path '/users' -TransferEncoding 'text/xml' | Should -Be 'text/xml'
+            Find-PodeRouteTransferEncoding -Path '/users' -TransferEncoding 'text/xml' | Should-Be 'text/xml'
         }
 
         It 'Returns a default encoding' {
             $PodeContext.Server = @{ Web = @{ TransferEncoding = @{ Default = 'text/yml' } } }
-            Find-PodeRouteTransferEncoding -Path '/users' | Should -Be 'text/yml'
+            Find-PodeRouteTransferEncoding -Path '/users' | Should-Be 'text/yml'
         }
 
         It 'Returns a path match' {
@@ -1093,22 +1093,22 @@ InModuleScope -ModuleName 'Pode' {
                 }
             }
 
-            Find-PodeRouteTransferEncoding -Path '/users' | Should -Be 'text/json'
+            Find-PodeRouteTransferEncoding -Path '/users' | Should-Be 'text/json'
         }
     }
 
     Describe 'Find-PodeRouteContentType' {
         It 'Returns nothing' {
-            Find-PodeRouteContentType -Path '/users' | Should -Be ([string]::Empty)
+            Find-PodeRouteContentType -Path '/users' | Should-Be ([string]::Empty)
         }
 
         It 'Returns the passed type' {
-            Find-PodeRouteContentType -Path '/users' -ContentType 'text/xml' | Should -Be 'text/xml'
+            Find-PodeRouteContentType -Path '/users' -ContentType 'text/xml' | Should-Be 'text/xml'
         }
 
         It 'Returns a default type' {
             $PodeContext.Server = @{ Web = @{ ContentType = @{ Default = 'text/yml' } } }
-            Find-PodeRouteContentType -Path '/users' | Should -Be 'text/yml'
+            Find-PodeRouteContentType -Path '/users' | Should-Be 'text/yml'
         }
 
         It 'Returns a path match' {
@@ -1119,7 +1119,7 @@ InModuleScope -ModuleName 'Pode' {
                 }
             }
 
-            Find-PodeRouteContentType -Path '/users' | Should -Be 'text/json'
+            Find-PodeRouteContentType -Path '/users' | Should-Be 'text/json'
         }
     }
 
@@ -1129,26 +1129,26 @@ InModuleScope -ModuleName 'Pode' {
         }
 
         It 'Returns no middleware' {
-            @(ConvertTo-PodeMiddleware -PSSession $_PSSession) | Should -Be $null
+            @(ConvertTo-PodeMiddleware -PSSession $_PSSession) | Should-BeNull
         }
 
         It 'Errors for invalid middleware type' {
-            { ConvertTo-PodeMiddleware -Middleware 'string' -PSSession $_PSSession } | Should -Throw -ExpectedMessage ($PodeLocale.invalidMiddlewareTypeExceptionMessage -f 'string') # '*invalid type*'
+            { ConvertTo-PodeMiddleware -Middleware 'string' -PSSession $_PSSession } | Should-Throw -ExceptionMessage ($PodeLocale.invalidMiddlewareTypeExceptionMessage -f 'string') # '*invalid type*'
         }
 
         It 'Errors for invalid middleware hashtable - no logic' {
-            { ConvertTo-PodeMiddleware -Middleware @{} -PSSession $_PSSession } | Should -Throw -ExpectedMessage $PodeLocale.hashtableMiddlewareNoLogicExceptionMessage # '*no logic defined*'
+            { ConvertTo-PodeMiddleware -Middleware @{} -PSSession $_PSSession } | Should-Throw -ExceptionMessage $PodeLocale.hashtableMiddlewareNoLogicExceptionMessage # '*no logic defined*'
         }
 
         It 'Errors for invalid middleware hashtable - logic not scriptblock' {
-            { ConvertTo-PodeMiddleware -Middleware @{ Logic = 'string' } -PSSession $_PSSession } | Should -Throw -ExpectedMessage ($PodeLocale.invalidLogicTypeInHashtableMiddlewareExceptionMessage -f 'string') #'*invalid logic type*'
+            { ConvertTo-PodeMiddleware -Middleware @{ Logic = 'string' } -PSSession $_PSSession } | Should-Throw -ExceptionMessage ($PodeLocale.invalidLogicTypeInHashtableMiddlewareExceptionMessage -f 'string') #'*invalid logic type*'
         }
 
         It 'Returns hashtable for single hashtable middleware' {
             $middleware = @{ Logic = { Write-Host 'Hello' } }
             $converted = @(ConvertTo-PodeMiddleware -Middleware $middleware -PSSession $_PSSession)
-            $converted.Length | Should -Be 1
-            $converted[0].Logic.ToString() | Should -Be ($middleware.Logic.ToString())
+            $converted.Length | Should-Be 1
+            $converted[0].Logic.ToString() | Should-Be ($middleware.Logic.ToString())
         }
 
         It 'Returns hashtable for multiple hashtable middleware' {
@@ -1157,16 +1157,16 @@ InModuleScope -ModuleName 'Pode' {
 
             $converted = @(ConvertTo-PodeMiddleware -Middleware @($middleware1, $middleware2) -PSSession $_PSSession)
 
-            $converted.Length | Should -Be 2
-            $converted[0].Logic.ToString() | Should -Be ($middleware1.Logic.ToString())
-            $converted[1].Logic.ToString() | Should -Be ($middleware2.Logic.ToString())
+            $converted.Length | Should-Be 2
+            $converted[0].Logic.ToString() | Should-Be ($middleware1.Logic.ToString())
+            $converted[1].Logic.ToString() | Should-Be ($middleware2.Logic.ToString())
         }
 
         It 'Converts single scriptblock middleware to hashtable' {
             $middleware = { Write-Host 'Hello' }
             $converted = @(ConvertTo-PodeMiddleware -Middleware $middleware -PSSession $_PSSession)
-            $converted.Length | Should -Be 1
-            $converted[0].Logic.ToString() | Should -Be ($middleware.ToString())
+            $converted.Length | Should-Be 1
+            $converted[0].Logic.ToString() | Should-Be ($middleware.ToString())
         }
 
         It 'Converts multiple scriptblock middleware to hashtable' {
@@ -1175,9 +1175,9 @@ InModuleScope -ModuleName 'Pode' {
 
             $converted = @(ConvertTo-PodeMiddleware -Middleware @($middleware1, $middleware2) -PSSession $_PSSession)
 
-            $converted.Length | Should -Be 2
-            $converted[0].Logic.ToString() | Should -Be ($middleware1.ToString())
-            $converted[1].Logic.ToString() | Should -Be ($middleware2.ToString())
+            $converted.Length | Should-Be 2
+            $converted[0].Logic.ToString() | Should-Be ($middleware1.ToString())
+            $converted[1].Logic.ToString() | Should-Be ($middleware2.ToString())
         }
 
         It 'Handles a mixture of hashtable and scriptblock' {
@@ -1186,9 +1186,9 @@ InModuleScope -ModuleName 'Pode' {
 
             $converted = @(ConvertTo-PodeMiddleware -Middleware @($middleware1, $middleware2) -PSSession $_PSSession)
 
-            $converted.Length | Should -Be 2
-            $converted[0].Logic.ToString() | Should -Be ($middleware1.Logic.ToString())
-            $converted[1].Logic.ToString() | Should -Be ($middleware2.ToString())
+            $converted.Length | Should-Be 2
+            $converted[0].Logic.ToString() | Should-Be ($middleware1.Logic.ToString())
+            $converted[1].Logic.ToString() | Should-Be ($middleware2.ToString())
         }
     }
 }

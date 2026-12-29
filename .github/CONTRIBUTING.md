@@ -89,6 +89,8 @@ Where possible, please try to create/update new Unit/Integration Tests especiall
 
 The Unit Tests can be found at `/tests/unit/` from the root of the repository, and the Integration Tests can be found at `tests/integration`.
 
+Tests use [Pester 6](https://pester.dev) `Should-*` assertions, such as `$value | Should-Be 'expected'` or `{ ... } | Should-Throw`. The legacy `Should -Be` syntax will fail the compliance tests.
+
 To run the tests, you will need [`Invoke-Build`](https://github.com/nightroman/Invoke-Build) (running the tests will compile Pode's listener). Once installed, run the following to run the tests:
 
 ```powershell
@@ -102,7 +104,6 @@ Where possible, please add new, or update, Pode's documentation. This documentat
 * The main `/docs` directory. These are markdown files that are built using mkdocs. The `/docs/Functions` directory is excluded as these are compiled using PlatyPS.
 * All functions within the `/src/Public` directory need to have help comment documentation added/updated.
   * Synopsis and Parameter descriptions should be descriptive.
-  * Examples should only contain a single line of code to use the function. (This is due a limitation in PlatyPS where it currently doesn't support multi-line examples).
 
 To see the docs you'll need to have the [`Invoke-Build`](https://github.com/nightroman/Invoke-Build) installed, then you can run the following:
 
@@ -179,7 +180,6 @@ On public functions, new and existing, these should always have Help comments:
 * They should be placed above the function header.
 * They should be updated if a new parameter is added to/removed from the function.
 * Parameter descriptions should be descriptive.
-* Examples should only contain a single line of code to use the function. (This is due a limitation in PlatyPS where it currently doesn't support multi-line examples).
 
 ### PowerShell Commandlets
 

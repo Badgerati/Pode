@@ -13,10 +13,10 @@ InModuleScope -ModuleName 'Pode' {
                         $ctx.Schedules.Items,
                         $ctx.Schedules.Processes
                     )) {
-                    $collection | Should -BeOfType 'System.Collections.Concurrent.ConcurrentDictionary[string, object]'
+                    $collection | Should-HaveType ([System.Collections.Concurrent.ConcurrentDictionary[string, object]])
                     $null = $collection.TryAdd('SampleKey', @{ Name = 'SampleKey' })
-                    $collection.ContainsKey('samplekey') | Should -BeTrue
-                    $collection['SAMPLEKEY'].Name | Should -Be 'SampleKey'
+                    $collection.ContainsKey('samplekey') | Should-BeTrue
+                    $collection['SAMPLEKEY'].Name | Should-Be 'SampleKey'
                 }
             }
             finally {
@@ -38,20 +38,20 @@ InModuleScope -ModuleName 'Pode' {
             }
 
             Add-PodeTask -Name 'Alpha' -ScriptBlock { 'v1' }
-            $PodeContext.Tasks.Enabled | Should -BeTrue
-            $PodeContext.Tasks.Items.ContainsKey('alpha') | Should -BeTrue
+            $PodeContext.Tasks.Enabled | Should-BeTrue
+            $PodeContext.Tasks.Items.ContainsKey('alpha') | Should-BeTrue
 
-            { Add-PodeTask -Name 'ALPHA' -ScriptBlock { 'dup' } } | Should -Throw
+            { Add-PodeTask -Name 'ALPHA' -ScriptBlock { 'dup' } } | Should-Throw
 
             Edit-PodeTask -Name 'alpha' -ScriptBlock { 'v2' }
-            (Get-PodeTask -Name 'Alpha').Script.ToString().Trim() | Should -Be "'v2'"
+            (Get-PodeTask -Name 'Alpha').Script.ToString().Trim() | Should-Be "'v2'"
 
             Remove-PodeTask -Name 'ALPHA'
-            $PodeContext.Tasks.Items.Count | Should -Be 0
+            $PodeContext.Tasks.Items.Count | Should-Be 0
 
             Add-PodeTask -Name 'Beta' -ScriptBlock { 'b' }
             Clear-PodeTasks
-            $PodeContext.Tasks.Items.Count | Should -Be 0
+            $PodeContext.Tasks.Items.Count | Should-Be 0
         }
 
         It 'Removes process via TryRemove in Close-PodeTaskInternal and Close-PodeScheduleInternal' {
@@ -87,13 +87,13 @@ InModuleScope -ModuleName 'Pode' {
             }
 
             Close-PodeTaskInternal -Process $taskProc -Keep
-            $taskProcesses.ContainsKey('t-1') | Should -BeTrue
+            $taskProcesses.ContainsKey('t-1') | Should-BeTrue
 
             Close-PodeTaskInternal -Process $taskProc
-            $taskProcesses.ContainsKey('t-1') | Should -BeFalse
+            $taskProcesses.ContainsKey('t-1') | Should-BeFalse
 
             Close-PodeScheduleInternal -Process $schedProc
-            $scheduleProcesses.ContainsKey('s-1') | Should -BeFalse
+            $scheduleProcesses.ContainsKey('s-1') | Should-BeFalse
         }
     }
 
@@ -109,10 +109,10 @@ InModuleScope -ModuleName 'Pode' {
                 }
             }
 
-            @(Get-PodeTaskProcess).Count | Should -Be 2
-            @(Get-PodeTaskProcess -Name 'Alpha').ID | Should -Be @('1')
-            @(Get-PodeTaskProcess -Id '2').Task | Should -Be @('Beta')
-            @(Get-PodeTaskProcess -State 'Running').ID | Should -Be @('1')
+            @(Get-PodeTaskProcess).Count | Should-Be 2
+            @(Get-PodeTaskProcess -Name 'Alpha').ID | Should-BeCollection @('1')
+            @(Get-PodeTaskProcess -Id '2').Task | Should-BeCollection @('Beta')
+            @(Get-PodeTaskProcess -State 'Running').ID | Should-BeCollection @('1')
         }
 
         It 'Does not throw Collection was modified under concurrent additions and removals' {
@@ -151,7 +151,7 @@ InModuleScope -ModuleName 'Pode' {
                     throw "Writer runspace failed: $(($ps.Streams.Error | ForEach-Object { $_.ToString() }) -join '; ')"
                 }
 
-                $processes.Count | Should -BeGreaterOrEqual 50
+                $processes.Count | Should-BeGreaterThanOrEqual 50
 
                 $errors = 0
                 for ($j = 0; $j -lt 500; $j++) {
@@ -167,7 +167,7 @@ InModuleScope -ModuleName 'Pode' {
                         $errors++
                     }
                 }
-                $errors | Should -Be 0
+                $errors | Should-Be 0
             }
             finally {
                 $ctrl.Stop = $true
@@ -221,7 +221,7 @@ InModuleScope -ModuleName 'Pode' {
                     throw "Writer runspace failed: $(($ps.Streams.Error | ForEach-Object { $_.ToString() }) -join '; ')"
                 }
 
-                $processes.Count | Should -BeGreaterOrEqual 50
+                $processes.Count | Should-BeGreaterThanOrEqual 50
 
                 $errors = 0
                 for ($j = 0; $j -lt 500; $j++) {
@@ -237,7 +237,7 @@ InModuleScope -ModuleName 'Pode' {
                         $errors++
                     }
                 }
-                $errors | Should -Be 0
+                $errors | Should-Be 0
             }
             finally {
                 $ctrl.Stop = $true
