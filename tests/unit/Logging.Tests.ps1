@@ -5,22 +5,22 @@ InModuleScope -ModuleName 'Pode' {
     Describe 'Get-PodeLogType' {
         It 'Returns null as the logger does not exist' {
             $PodeContext = @{ 'Server' = @{ 'Logging' = @{ 'Types' = @{}; } }; }
-            Get-PodeLogType -Name 'test' | Should -Be $null
+            Get-PodeLogType -Name 'test' | Should-BeNull
         }
 
         It 'Returns terminal logger for name' {
             $PodeContext = @{ 'Server' = @{ 'Logging' = @{ 'Types' = @{ 'test' = $null }; } }; }
             $result = (Get-PodeLogType -Name 'test')
 
-            $result | Should -Be $null
+            $result | Should-BeNull
         }
 
         It 'Returns custom logger for name' {
             $PodeContext = @{ 'Server' = @{ 'Logging' = @{ 'Types' = @{ 'test' = { Write-Host 'hello' } }; } }; }
             $result = (Get-PodeLogType -Name 'test')
 
-            $result | Should -Not -Be $null
-            $result.ToString() | Should -Be ({ Write-Host 'hello' }).ToString()
+            $result | Should-NotBeNull
+            $result.ToString() | Should-Be ({ Write-Host 'hello' }).ToString()
         }
     }
 
@@ -43,7 +43,7 @@ InModuleScope -ModuleName 'Pode' {
             $PodeContext.Server.Logging.Logger.IsEnabled = $false
             Write-PodeLog -Name 'test' -InputObject 'test'
 
-            $PodeContext.Server.Logging.Logger.Count | Should -Be 0
+            $PodeContext.Server.Logging.Logger.Count | Should-Be 0
         }
 
         It 'Adds a log item' {
@@ -52,12 +52,12 @@ InModuleScope -ModuleName 'Pode' {
 
             Write-PodeLog -Name 'test' -InputObject 'test'
 
-            $PodeContext.Server.Logging.Logger.Count | Should -Be 1
+            $PodeContext.Server.Logging.Logger.Count | Should-Be 1
 
             $logEvent = $null
-            $PodeContext.Server.Logging.Logger.TryTake([ref]$logEvent, [System.Threading.CancellationToken]::None) | Should -Be $true
-            $logEvent.Type.Name | Should -Be 'test'
-            $logEvent.Data | Should -Be 'test'
+            $PodeContext.Server.Logging.Logger.TryTake([ref]$logEvent, [System.Threading.CancellationToken]::None) | Should-Be $true
+            $logEvent.Type.Name | Should-Be 'test'
+            $logEvent.Data | Should-Be 'test'
         }
     }
 
@@ -84,7 +84,7 @@ InModuleScope -ModuleName 'Pode' {
                 Write-PodeErrorLog -ErrorRecord $_
             }
 
-            $PodeContext.Server.Logging.Logger.Count | Should -Be 0
+            $PodeContext.Server.Logging.Logger.Count | Should-Be 0
         }
 
         It 'Adds an error log item' {
@@ -96,11 +96,11 @@ InModuleScope -ModuleName 'Pode' {
                 Write-PodeErrorLog -ErrorRecord $_
             }
 
-            $PodeContext.Server.Logging.Logger.Count | Should -Be 1
+            $PodeContext.Server.Logging.Logger.Count | Should-Be 1
 
             $logEvent = $null
-            $PodeContext.Server.Logging.Logger.TryTake([ref]$logEvent, [System.Threading.CancellationToken]::None) | Should -Be $true
-            $logEvent.Data.Message | Should -Be 'some error'
+            $PodeContext.Server.Logging.Logger.TryTake([ref]$logEvent, [System.Threading.CancellationToken]::None) | Should-Be $true
+            $logEvent.Data.Message | Should-Be 'some error'
         }
 
         It 'Adds an exception log item' {
@@ -111,8 +111,8 @@ InModuleScope -ModuleName 'Pode' {
             Write-PodeErrorLog -Exception $exp
 
             $logEvent = $null
-            $PodeContext.Server.Logging.Logger.TryTake([ref]$logEvent, [System.Threading.CancellationToken]::None) | Should -Be $true
-            $logEvent.Data.Message | Should -Be 'some error'
+            $PodeContext.Server.Logging.Logger.TryTake([ref]$logEvent, [System.Threading.CancellationToken]::None) | Should-Be $true
+            $logEvent.Data.Message | Should-Be 'some error'
         }
 
         It 'Does not log as Verbose not allowed' {
@@ -122,7 +122,7 @@ InModuleScope -ModuleName 'Pode' {
             $exp = [exception]::new('some error')
             Write-PodeErrorLog -Exception $exp -Level Verbose
 
-            $PodeContext.Server.Logging.Logger.Count | Should -Be 0
+            $PodeContext.Server.Logging.Logger.Count | Should-Be 0
         }
 
         It 'Logs duplicates by default when deduplication is off' {
@@ -133,7 +133,7 @@ InModuleScope -ModuleName 'Pode' {
             Write-PodeErrorLog -Exception $exp
             Write-PodeErrorLog -Exception $exp
 
-            $PodeContext.Server.Logging.Logger.Count | Should -Be 2
+            $PodeContext.Server.Logging.Logger.Count | Should-Be 2
         }
 
         It 'Skips already-logged and handled exceptions when deduplication is enabled, unless -AllowDuplicate is set' {
@@ -144,37 +144,37 @@ InModuleScope -ModuleName 'Pode' {
             # Filtered Warning must NOT mark the exception, so subsequent Error still logs
             $exp = [exception]::new('filtered then logged')
             Write-PodeErrorLog -Exception $exp -Level Warning
-            $PodeContext.Server.Logging.Logger.Count | Should -Be 0
-            $exp.Data['PodeErrorLogged'] | Should -BeNullOrEmpty
+            $PodeContext.Server.Logging.Logger.Count | Should-Be 0
+            $exp.Data['PodeErrorLogged'] | Should-BeNull
 
             Write-PodeErrorLog -Exception $exp -Level Error
-            $PodeContext.Server.Logging.Logger.Count | Should -Be 1
-            $exp.Data['PodeErrorLogged'] | Should -BeTrue
+            $PodeContext.Server.Logging.Logger.Count | Should-Be 1
+            $exp.Data['PodeErrorLogged'] | Should-BeTrue
 
             # Rethrown / second call is skipped
             Write-PodeErrorLog -Exception $exp -Level Error
-            $PodeContext.Server.Logging.Logger.Count | Should -Be 1
+            $PodeContext.Server.Logging.Logger.Count | Should-Be 1
 
             # -AllowDuplicate overrides deduplication (and forwards to -CheckInnerException)
             $inner = [exception]::new('inner error')
             $outer = [exception]::new('outer error', $inner)
             Write-PodeErrorLog -Exception $outer -CheckInnerException
-            $PodeContext.Server.Logging.Logger.Count | Should -Be 3
+            $PodeContext.Server.Logging.Logger.Count | Should-Be 3
             Write-PodeErrorLog -Exception $outer -CheckInnerException
-            $PodeContext.Server.Logging.Logger.Count | Should -Be 3
+            $PodeContext.Server.Logging.Logger.Count | Should-Be 3
             Write-PodeErrorLog -Exception $outer -CheckInnerException -AllowDuplicate
-            $PodeContext.Server.Logging.Logger.Count | Should -Be 5
+            $PodeContext.Server.Logging.Logger.Count | Should-Be 5
 
             # Set-PodeErrorHandled suppresses logging
             $handled = [exception]::new('handled by app')
             $handled | Set-PodeErrorHandled
             Write-PodeErrorLog -Exception $handled
-            $PodeContext.Server.Logging.Logger.Count | Should -Be 5
+            $PodeContext.Server.Logging.Logger.Count | Should-Be 5
 
             # Disable-PodeErrorLogDeduplication restores logging of marked exceptions
             Disable-PodeErrorLogDeduplication
             Write-PodeErrorLog -Exception $handled
-            $PodeContext.Server.Logging.Logger.Count | Should -Be 6
+            $PodeContext.Server.Logging.Logger.Count | Should-Be 6
         }
 
         It 'Captures the real caller Category instead of PodeHelpers or PodeLogger frames' {
@@ -184,10 +184,10 @@ InModuleScope -ModuleName 'Pode' {
             # Direct AddException(string, ...) call
             $PodeContext.Server.Logging.Logger.AddException('direct message', 'ctx-1', [Pode.Utilities.Logging.PodeLogLevel]::Error)
             $ev1 = $null
-            $PodeContext.Server.Logging.Logger.TryTake([ref]$ev1, [System.Threading.CancellationToken]::None) | Should -BeTrue
-            $ev1.Data.Category | Should -Not -BeNullOrEmpty
-            $ev1.Data.Category | Should -Not -BeLike 'PodeLogger.*'
-            $ev1.Data.Category | Should -Not -BeLike 'PodeHelpers.*'
+            $PodeContext.Server.Logging.Logger.TryTake([ref]$ev1, [System.Threading.CancellationToken]::None) | Should-BeTrue
+            $ev1.Data.Category | Should-NotBeEmptyString
+            $ev1.Data.Category | Should-NotBeLikeString 'PodeLogger.*'
+            $ev1.Data.Category | Should-NotBeLikeString 'PodeHelpers.*'
 
             # Via PodeHelpers.WriteErrorMessage(...)
             $prevLogger = [Pode.Utilities.PodeHelpers]::Logger
@@ -195,10 +195,10 @@ InModuleScope -ModuleName 'Pode' {
             try {
                 [Pode.Utilities.PodeHelpers]::WriteErrorMessage('helper message', [Pode.Utilities.Logging.PodeLogLevel]::Error)
                 $ev2 = $null
-                $PodeContext.Server.Logging.Logger.TryTake([ref]$ev2, [System.Threading.CancellationToken]::None) | Should -BeTrue
-                $ev2.Data.Category | Should -Not -BeNullOrEmpty
-                $ev2.Data.Category | Should -Not -BeLike 'PodeHelpers.*'
-                $ev2.Data.Category | Should -Not -BeLike 'PodeLogger.*'
+                $PodeContext.Server.Logging.Logger.TryTake([ref]$ev2, [System.Threading.CancellationToken]::None) | Should-BeTrue
+                $ev2.Data.Category | Should-NotBeEmptyString
+                $ev2.Data.Category | Should-NotBeLikeString 'PodeHelpers.*'
+                $ev2.Data.Category | Should-NotBeLikeString 'PodeLogger.*'
             }
             finally {
                 [Pode.Utilities.PodeHelpers]::SetLogger($prevLogger)
@@ -218,7 +218,7 @@ InModuleScope -ModuleName 'Pode' {
                 }
             }
 
-            Protect-PodeLogItem -Item $item | Should -Be $item
+            Protect-PodeLogItem -Item $item | Should-Be $item
         }
 
         It 'Mask whole item' {
@@ -230,7 +230,7 @@ InModuleScope -ModuleName 'Pode' {
                 }
             }
 
-            Protect-PodeLogItem -Item $item | Should -Be '********, Email'
+            Protect-PodeLogItem -Item $item | Should-Be '********, Email'
         }
 
         It 'Mask item but keep before' {
@@ -242,7 +242,7 @@ InModuleScope -ModuleName 'Pode' {
                 }
             }
 
-            Protect-PodeLogItem -Item $item | Should -Be 'Password=********, Email'
+            Protect-PodeLogItem -Item $item | Should-Be 'Password=********, Email'
         }
 
         It 'Mask item but keep after' {
@@ -254,7 +254,7 @@ InModuleScope -ModuleName 'Pode' {
                 }
             }
 
-            Protect-PodeLogItem -Item $item | Should -Be '********Hunter2, Email'
+            Protect-PodeLogItem -Item $item | Should-Be '********Hunter2, Email'
         }
 
         It 'Mask item but keep before and after' {
@@ -266,7 +266,7 @@ InModuleScope -ModuleName 'Pode' {
                 }
             }
 
-            Protect-PodeLogItem -Item $item | Should -Be 'Password=********Hunter2, Email'
+            Protect-PodeLogItem -Item $item | Should-Be 'Password=********Hunter2, Email'
         }
     }
 
@@ -286,7 +286,7 @@ InModuleScope -ModuleName 'Pode' {
             $processId = [System.Diagnostics.Process]::GetCurrentProcess().Id
 
             $msg = ConvertTo-PodeSyslog -Message 'example' -Level 'Error' -Timestamp $now
-            $msg | Should -Be "<131>1 $($strNow) localhost Pode $($processId) - - example"
+            $msg | Should-Be "<131>1 $($strNow) localhost Pode $($processId) - - example"
         }
 
         It 'Converts a log item to RFC5424 syslog format, with custom AppName' {
@@ -295,7 +295,7 @@ InModuleScope -ModuleName 'Pode' {
             $processId = [System.Diagnostics.Process]::GetCurrentProcess().Id
 
             $msg = ConvertTo-PodeSyslog -Message 'example' -Level 'Error' -Timestamp $now -AppName 'CustomApp'
-            $msg | Should -Be "<131>1 $($strNow) localhost CustomApp $($processId) - - example"
+            $msg | Should-Be "<131>1 $($strNow) localhost CustomApp $($processId) - - example"
         }
 
         It 'Converts a log item to RFC5424 syslog format, with Facility' {
@@ -304,7 +304,7 @@ InModuleScope -ModuleName 'Pode' {
             $processId = [System.Diagnostics.Process]::GetCurrentProcess().Id
 
             $msg = ConvertTo-PodeSyslog -Message 'example' -Level 'Error' -Timestamp $now -Facility 19
-            $msg | Should -Be "<155>1 $($strNow) localhost Pode $($processId) - - example"
+            $msg | Should-Be "<155>1 $($strNow) localhost Pode $($processId) - - example"
         }
 
         It 'Converts a log item to RFC5424 syslog format, with Tags' {
@@ -314,7 +314,7 @@ InModuleScope -ModuleName 'Pode' {
             $tags = @{ tag1 = 'value1' }
 
             $msg = ConvertTo-PodeSyslog -Message 'example' -Level 'Error' -Timestamp $now -Tags $tags
-            $msg | Should -Be "<131>1 $($strNow) localhost Pode $($processId) - [tag1=`"value1`"] example"
+            $msg | Should-Be "<131>1 $($strNow) localhost Pode $($processId) - [tag1=`"value1`"] example"
         }
 
         It 'Converts a log item to RFC3164 syslog format' {
@@ -323,7 +323,7 @@ InModuleScope -ModuleName 'Pode' {
             $processId = [System.Diagnostics.Process]::GetCurrentProcess().Id
 
             $msg = ConvertTo-PodeSyslog -Message 'example' -Level 'Error' -Timestamp $now -Format 'RFC3164'
-            $msg | Should -Be "<131>$($strNow) localhost Pode[$($processId)]: example"
+            $msg | Should-Be "<131>$($strNow) localhost Pode[$($processId)]: example"
         }
 
         It 'Converts a log item to RFC3164 syslog format, with custom AppName' {
@@ -332,7 +332,7 @@ InModuleScope -ModuleName 'Pode' {
             $processId = [System.Diagnostics.Process]::GetCurrentProcess().Id
 
             $msg = ConvertTo-PodeSyslog -Message 'example' -Level 'Error' -Timestamp $now -Format 'RFC3164' -AppName 'CustomApp'
-            $msg | Should -Be "<131>$($strNow) localhost CustomApp[$($processId)]: example"
+            $msg | Should-Be "<131>$($strNow) localhost CustomApp[$($processId)]: example"
         }
 
         It 'Converts a log item to RFC3164 syslog format, with Facility' {
@@ -341,7 +341,7 @@ InModuleScope -ModuleName 'Pode' {
             $processId = [System.Diagnostics.Process]::GetCurrentProcess().Id
 
             $msg = ConvertTo-PodeSyslog -Message 'example' -Level 'Error' -Timestamp $now -Format 'RFC3164' -Facility 19
-            $msg | Should -Be "<155>$($strNow) localhost Pode[$($processId)]: example"
+            $msg | Should-Be "<155>$($strNow) localhost Pode[$($processId)]: example"
         }
     }
 }

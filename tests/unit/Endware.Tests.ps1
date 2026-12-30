@@ -10,7 +10,7 @@ InModuleScope -ModuleName 'Pode' {
         It 'Runs the logic for a single endware' {
             Mock Invoke-PodeScriptBlock { }
             Invoke-PodeEndware -Endware @(@{ Logic = { 'test' | Out-Null } })
-            Should -Invoke Invoke-PodeScriptBlock -Times 1 -Scope It
+            Should-Invoke Invoke-PodeScriptBlock -Times 1 -Scope It
         }
 
         It 'Runs the logic for 2 endwares' {
@@ -19,7 +19,7 @@ InModuleScope -ModuleName 'Pode' {
                 @{ Logic = { 'test' | Out-Null } },
                 @{ Logic = { 'test2' | Out-Null } }
             )
-            Should -Invoke Invoke-PodeScriptBlock -Times 2 -Scope It
+            Should-Invoke Invoke-PodeScriptBlock -Times 2 -Scope It
         }
 
         It 'Runs the logic for a single endware and errors' {
@@ -28,15 +28,15 @@ InModuleScope -ModuleName 'Pode' {
 
             Invoke-PodeEndware -Endware @(@{ Logic = { 'test' | Out-Null } })
 
-            Should -Invoke Invoke-PodeScriptBlock -Times 1 -Scope It
-            Should -Invoke Write-PodeErrorLog -Times 1 -Scope It
+            Should-Invoke Invoke-PodeScriptBlock -Times 1 -Scope It
+            Should-Invoke Write-PodeErrorLog -Times 1 -Scope It
         }
     }
 
     Describe 'Add-PodeEndware' {
         Context 'Invalid parameters supplied' {
             It 'Throws null logic error' {
-                { Add-PodeEndware -ScriptBlock $null } | Should -Throw -ErrorId 'ParameterArgumentValidationErrorNullNotAllowed,Add-PodeEndware'
+                { Add-PodeEndware -ScriptBlock $null } | Should-Throw -FullyQualifiedErrorId 'ParameterArgumentValidationErrorNullNotAllowed,Add-PodeEndware'
             }
         }
 
@@ -46,8 +46,8 @@ InModuleScope -ModuleName 'Pode' {
 
                 Add-PodeEndware -ScriptBlock { write-host 'end1' }
 
-                $PodeContext.Server.Endware.Length | Should -Be 1
-                $PodeContext.Server.Endware[0].Logic.ToString() | Should -Be ({ Write-Host 'end1' }).ToString()
+                $PodeContext.Server.Endware.Length | Should-Be 1
+                $PodeContext.Server.Endware[0].Logic.ToString() | Should-Be ({ Write-Host 'end1' }).ToString()
             }
 
             It 'Adds two Endwares to list' {
@@ -56,9 +56,9 @@ InModuleScope -ModuleName 'Pode' {
                 Add-PodeEndware -ScriptBlock { write-host 'end1' }
                 Add-PodeEndware -ScriptBlock { write-host 'end2' }
 
-                $PodeContext.Server.Endware.Length | Should -Be 2
-                $PodeContext.Server.Endware[0].Logic.ToString() | Should -Be ({ Write-Host 'end1' }).ToString()
-                $PodeContext.Server.Endware[1].Logic.ToString() | Should -Be ({ Write-Host 'end2' }).ToString()
+                $PodeContext.Server.Endware.Length | Should-Be 2
+                $PodeContext.Server.Endware[0].Logic.ToString() | Should-Be ({ Write-Host 'end1' }).ToString()
+                $PodeContext.Server.Endware[1].Logic.ToString() | Should-Be ({ Write-Host 'end2' }).ToString()
             }
         }
     }

@@ -44,16 +44,16 @@ InModuleScope -ModuleName 'Pode' {
             }
 
             $ok1 = Set-PodeTaskProcessOutcome -Process $proc -State Completed -Time $t1 -PassThru
-            $ok1 | Should -BeTrue
-            $proc.State | Should -Be 'Completed'
-            $proc.CompletedTime | Should -Be $t1
-            $proc.ExpireTime | Should -BeNullOrEmpty
+            $ok1 | Should-BeTrue
+            $proc.State | Should-Be 'Completed'
+            $proc.CompletedTime | Should-Be $t1
+            $proc.ExpireTime | Should-BeNull
 
             $err = [System.Management.Automation.ErrorRecord]::new([System.TimeoutException]::new('late timeout'), 'PodeTaskTimedOut', 'OperationTimeout', 'p1')
             $ok2 = Set-PodeTaskProcessOutcome -Process $proc -State Failed -Exception $err -Time $t1.AddSeconds(5) -PassThru
-            $ok2 | Should -BeFalse
-            $proc.State | Should -Be 'Completed'
-            $proc.Exception | Should -BeNullOrEmpty
+            $ok2 | Should-BeFalse
+            $proc.State | Should-Be 'Completed'
+            $proc.Exception | Should-BeNull
         }
 
         It 'Transitions Running -> Failed with TimeoutException, sets Retry.From, and rejects subsequent Completed' {
@@ -70,18 +70,18 @@ InModuleScope -ModuleName 'Pode' {
 
             $err = [System.Management.Automation.ErrorRecord]::new([System.TimeoutException]::new('timed out'), 'PodeTaskTimedOut', 'OperationTimeout', 'p2')
             $ok1 = Set-PodeTaskProcessOutcome -Process $proc -State Failed -Exception $err -Time $t1 -PassThru
-            $ok1 | Should -BeTrue
-            $proc.State | Should -Be 'Failed'
-            $proc.Exception.Exception | Should -BeOfType ([System.TimeoutException])
-            $proc.ExpireTime | Should -BeNullOrEmpty
-            $proc.Retry.From | Should -Be $t1.AddMinutes(2)
-            (Test-PodeTaskFailed -Process $proc) | Should -BeTrue
-            (Test-PodeTaskCompleted -Process $proc) | Should -BeTrue
+            $ok1 | Should-BeTrue
+            $proc.State | Should-Be 'Failed'
+            $proc.Exception.Exception | Should-HaveType ([System.TimeoutException])
+            $proc.ExpireTime | Should-BeNull
+            $proc.Retry.From | Should-Be $t1.AddMinutes(2)
+            (Test-PodeTaskFailed -Process $proc) | Should-BeTrue
+            (Test-PodeTaskCompleted -Process $proc) | Should-BeTrue
 
             $ok2 = Set-PodeTaskProcessOutcome -Process $proc -State Completed -Time $t1.AddSeconds(3) -PassThru
-            $ok2 | Should -BeFalse
-            $proc.State | Should -Be 'Failed'
-            $proc.CompletedTime | Should -Be $t1
+            $ok2 | Should-BeFalse
+            $proc.State | Should-Be 'Failed'
+            $proc.CompletedTime | Should-Be $t1
         }
 
         It 'Emits no pipeline output unless -PassThru is supplied' {
@@ -97,12 +97,12 @@ InModuleScope -ModuleName 'Pode' {
             }
 
             $out1 = @(Set-PodeTaskProcessOutcome -Process $proc -State Completed -Time $t1)
-            $out1.Count | Should -Be 0
-            $proc.State | Should -Be 'Completed'
+            $out1.Count | Should-Be 0
+            $proc.State | Should-Be 'Completed'
 
             $out2 = @(Set-PodeTaskProcessOutcome -Process $proc -State Failed -Time $t1.AddSeconds(1))
-            $out2.Count | Should -Be 0
-            $proc.State | Should -Be 'Completed'
+            $out2.Count | Should-Be 0
+            $proc.State | Should-Be 'Completed'
         }
     }
 
@@ -161,15 +161,15 @@ InModuleScope -ModuleName 'Pode' {
             & $script:capturedTimer
 
             # quick must stay Completed and not be closed
-            $quick.State | Should -Be 'Completed'
-            Should -Invoke Close-PodeTaskInternal -Times 0 -ParameterFilter { $Process.ID -eq 'q1' }
+            $quick.State | Should-Be 'Completed'
+            Should-Invoke Close-PodeTaskInternal -Times 0 -ParameterFilter { $Process.ID -eq 'q1' }
 
             # slow must transition to Failed with TimeoutException, logged once, and kept (not discarded)
-            $slow.State | Should -Be 'Failed'
-            $slow.Exception.Exception | Should -BeOfType ([System.TimeoutException])
-            $slow.ExpireTime | Should -BeNullOrEmpty
-            Should -Invoke Close-PodeTaskInternal -Times 1 -Exactly -ParameterFilter { ($Process.ID -eq 's1') -and $Keep }
-            Should -Invoke Write-PodeErrorLog -Times 1 -Exactly
+            $slow.State | Should-Be 'Failed'
+            $slow.Exception.Exception | Should-HaveType ([System.TimeoutException])
+            $slow.ExpireTime | Should-BeNull
+            Should-Invoke Close-PodeTaskInternal -Times 1 -Exactly -ParameterFilter { ($Process.ID -eq 's1') -and $Keep }
+            Should-Invoke Write-PodeErrorLog -Times 1 -Exactly
         }
 
         It 'Does not allow a stale Close-PodeTaskInternal -Keep call to stop or dispose a manually restarted pipeline' {
@@ -220,18 +220,18 @@ InModuleScope -ModuleName 'Pode' {
             try {
                 # Simulate manual restart completing before a stale housekeeper Close-PodeTaskInternal -Keep executes
                 $restarted = Restart-PodeTaskInternal -ProcessId 'r1'
-                $restarted.State | Should -Be 'Pending'
+                $restarted.State | Should-Be 'Pending'
 
-                (Close-PodeTaskInternal -Process $proc -Keep -PassThru) | Should -BeFalse
-                $proc.StopRequested | Should -BeFalse
-                $proc.PipelineDisposed | Should -BeFalse
-                $newHandler.IsCompleted | Should -BeFalse
+                (Close-PodeTaskInternal -Process $proc -Keep -PassThru) | Should-BeFalse
+                $proc.StopRequested | Should-BeFalse
+                $proc.PipelineDisposed | Should-BeFalse
+                $newHandler.IsCompleted | Should-BeFalse
 
                 $proc.State = 'Running'
-                (Close-PodeTaskInternal -Process $proc -Keep -PassThru) | Should -BeFalse
-                $proc.StopRequested | Should -BeFalse
-                $proc.PipelineDisposed | Should -BeFalse
-                $newHandler.IsCompleted | Should -BeFalse
+                (Close-PodeTaskInternal -Process $proc -Keep -PassThru) | Should-BeFalse
+                $proc.StopRequested | Should-BeFalse
+                $proc.PipelineDisposed | Should-BeFalse
+                $newHandler.IsCompleted | Should-BeFalse
             }
             finally {
                 try { $newPipeline.Stop() } catch { $null = $_ }
@@ -267,10 +267,10 @@ InModuleScope -ModuleName 'Pode' {
                 $script:SwapTarget = $procKeep
                 $script:MockEndedResult = $false
 
-                (Close-PodeRunspacePipeline -Process $procKeep -Keep) | Should -BeFalse
-                $procKeep.StopRequested | Should -BeFalse
-                $procKeep.PipelineDisposed | Should -BeFalse
-                $procKeep.RemoveRequested | Should -BeFalse
+                (Close-PodeRunspacePipeline -Process $procKeep -Keep) | Should-BeFalse
+                $procKeep.StopRequested | Should-BeFalse
+                $procKeep.PipelineDisposed | Should-BeFalse
+                $procKeep.RemoveRequested | Should-BeFalse
 
                 # 2) Non-Keep path while pipeline appears ended (Lock 3): marks RemoveRequested instead of disposing new pipeline
                 $procRemove = @{
@@ -284,9 +284,9 @@ InModuleScope -ModuleName 'Pode' {
                 $script:SwapTarget = $procRemove
                 $script:MockEndedResult = $true
 
-                (Close-PodeRunspacePipeline -Process $procRemove) | Should -BeFalse
-                $procRemove.PipelineDisposed | Should -BeFalse
-                $procRemove.RemoveRequested | Should -BeTrue
+                (Close-PodeRunspacePipeline -Process $procRemove) | Should-BeFalse
+                $procRemove.PipelineDisposed | Should-BeFalse
+                $procRemove.RemoveRequested | Should-BeTrue
             }
             finally {
                 $oldPipeline.Dispose()
@@ -342,11 +342,11 @@ InModuleScope -ModuleName 'Pode' {
             $sb = Get-PodeTaskScriptBlock
             & $sb 'queued-1' $null
 
-            $script:RanTask | Should -BeFalse
-            $proc.State | Should -Be 'Failed'
-            $proc.CompletedTime | Should -Be $timeoutTime
-            $proc.EndedTime | Should -Not -BeNullOrEmpty
-            $proc.Exception | Should -Be $timeoutErr
+            $script:RanTask | Should-BeFalse
+            $proc.State | Should-Be 'Failed'
+            $proc.CompletedTime | Should-Be $timeoutTime
+            $proc.EndedTime | Should-NotBeNull
+            $proc.Exception | Should-Be $timeoutErr
         }
 
         It 'Does not re-log or overwrite TimeoutException when a timed-out task throws in catch and unwinds in finally' {
@@ -406,12 +406,12 @@ InModuleScope -ModuleName 'Pode' {
             $sb = Get-PodeTaskScriptBlock
             & $sb 'timed-1' $null
 
-            $proc.State | Should -Be 'Failed'
-            $proc.Exception | Should -Be $timeoutErr
-            $proc.CompletedTime | Should -Be $timeoutTime
-            $proc.EndedTime | Should -Not -BeNullOrEmpty
-            $proc.EndedTime | Should -BeGreaterOrEqual $timeoutTime
-            Should -Invoke Write-PodeErrorLog -Times 0 -Exactly
+            $proc.State | Should-Be 'Failed'
+            $proc.Exception | Should-Be $timeoutErr
+            $proc.CompletedTime | Should-Be $timeoutTime
+            $proc.EndedTime | Should-NotBeNull
+            $proc.EndedTime | Should-BeGreaterThanOrEqual $timeoutTime
+            Should-Invoke Write-PodeErrorLog -Times 0 -Exactly
         }
     }
 }
