@@ -10,14 +10,14 @@ InModuleScope -ModuleName 'Pode' {
     Describe 'Get-PodeHandler' {
         Context 'Invalid parameters supplied' {
             It 'Throw invalid type error' {
-                { Get-PodeHandler -Type 'Moo' } | Should -Throw -ErrorId 'ParameterArgumentValidationError,Get-PodeHandler'
+                { Get-PodeHandler -Type 'Moo' } | Should-Throw -FullyQualifiedErrorId 'ParameterArgumentValidationError,Get-PodeHandler'
             }
         }
 
         Context 'Valid parameters' {
             It 'Return null as type does not exist' {
                 $PodeContext.Server = @{ 'Handlers' = @{}; }
-                Get-PodeHandler -Type Smtp | Should -Be $null
+                Get-PodeHandler -Type Smtp | Should-BeNull
             }
 
             It 'Returns handlers for type' {
@@ -31,9 +31,9 @@ InModuleScope -ModuleName 'Pode' {
 
                 $result = (Get-PodeHandler -Type Smtp)
 
-                $result | Should -Not -Be $null
-                $result.Count | Should -Be 1
-                $result.Main.Logic.ToString() | Should -Be ({ Write-Host 'hello' }).ToString()
+                $result | Should-NotBeNull
+                $result.Count | Should-Be 1
+                $result.Main.Logic.ToString() | Should-Be ({ Write-Host 'hello' }).ToString()
             }
 
             It 'Returns handler for type by name' {
@@ -47,8 +47,8 @@ InModuleScope -ModuleName 'Pode' {
 
                 $result = (Get-PodeHandler -Type Smtp -Name 'Main')
 
-                $result | Should -Not -Be $null
-                $result.Logic.ToString() | Should -Be ({ Write-Host 'hello' }).ToString()
+                $result | Should-NotBeNull
+                $result.Logic.ToString() | Should-Be ({ Write-Host 'hello' }).ToString()
             }
 
             It 'Returns no handler for type by name' {
@@ -61,7 +61,7 @@ InModuleScope -ModuleName 'Pode' {
                 }
 
                 $result = (Get-PodeHandler -Type Smtp -Name 'Fail')
-                $result | Should -Be $null
+                $result | Should-BeNull
             }
         }
     }
@@ -70,7 +70,7 @@ InModuleScope -ModuleName 'Pode' {
         It 'Throws error because type already exists' {
             $PodeContext.Server = @{ 'Handlers' = @{ 'Smtp' = @{ 'Main' = @{}; }; }; }
             $expectedMessage = ($PodeLocale.handlerAlreadyDefinedExceptionMessage -f 'Smtp', 'Main').Replace('[', '`[').Replace(']', '`]') # -replace '\[', '`[' -replace '\]', '`]'
-            { Add-PodeHandler -Type Smtp -Name 'Main' -ScriptBlock {} } | Should -Throw -ExpectedMessage $expectedMessage #'*already defined*'
+            { Add-PodeHandler -Type Smtp -Name 'Main' -ScriptBlock {} } | Should-Throw -ExceptionMessage $expectedMessage #'*already defined*'
 
         }
 
@@ -79,8 +79,8 @@ InModuleScope -ModuleName 'Pode' {
             Add-PodeHandler -Type Smtp -Name 'Main' -ScriptBlock { Write-Host 'hello' }
 
             $handler = $PodeContext.Server.Handlers['smtp']
-            $handler.Count | Should -Be 1
-            $handler['Main'].Logic.ToString() | Should -Be ({ Write-Host 'hello' }).ToString()
+            $handler.Count | Should-Be 1
+            $handler['Main'].Logic.ToString() | Should-Be ({ Write-Host 'hello' }).ToString()
         }
 
         It 'Adds service handler' {
@@ -88,8 +88,8 @@ InModuleScope -ModuleName 'Pode' {
             Add-PodeHandler -Type Service -Name 'Main' -ScriptBlock { Write-Host 'hello' }
 
             $handler = $PodeContext.Server.Handlers['service']
-            $handler.Count | Should -Be 1
-            $handler['Main'].Logic.ToString() | Should -Be ({ Write-Host 'hello' }).ToString()
+            $handler.Count | Should-Be 1
+            $handler['Main'].Logic.ToString() | Should-Be ({ Write-Host 'hello' }).ToString()
         }
     }
 
@@ -101,15 +101,15 @@ InModuleScope -ModuleName 'Pode' {
             Add-PodeHandler -Type Smtp -Name 'Main2' -ScriptBlock { Write-Host 'hello2' }
 
             $handler = $PodeContext.Server.Handlers['Smtp']
-            $handler.Count | Should -Be 2
-            $handler['Main1'].Logic.ToString() | Should -Be ({ Write-Host 'hello1' }).ToString()
-            $handler['Main2'].Logic.ToString() | Should -Be ({ Write-Host 'hello2' }).ToString()
+            $handler.Count | Should-Be 2
+            $handler['Main1'].Logic.ToString() | Should-Be ({ Write-Host 'hello1' }).ToString()
+            $handler['Main2'].Logic.ToString() | Should-Be ({ Write-Host 'hello2' }).ToString()
 
             Remove-PodeHandler -Type Smtp -Name 'Main1'
 
             $handler = $PodeContext.Server.Handlers['Smtp']
-            $handler.Count | Should -Be 1
-            $handler['Main2'].Logic.ToString() | Should -Be ({ Write-Host 'hello2' }).ToString()
+            $handler.Count | Should-Be 1
+            $handler['Main2'].Logic.ToString() | Should-Be ({ Write-Host 'hello2' }).ToString()
         }
     }
 
@@ -125,18 +125,18 @@ InModuleScope -ModuleName 'Pode' {
             Add-PodeHandler -Type Service -Name 'Main' -ScriptBlock { Write-Host 'hello' }
 
             $handler = $PodeContext.Server.Handlers['smtp']
-            $handler.Count | Should -Be 1
+            $handler.Count | Should-Be 1
 
             $handler = $PodeContext.Server.Handlers['service']
-            $handler.Count | Should -Be 1
+            $handler.Count | Should-Be 1
 
             Clear-PodeHandlers -Type Smtp
 
             $handler = $PodeContext.Server.Handlers['smtp']
-            $handler.Count | Should -Be 0
+            $handler.Count | Should-Be 0
 
             $handler = $PodeContext.Server.Handlers['service']
-            $handler.Count | Should -Be 1
+            $handler.Count | Should-Be 1
         }
 
         It 'Adds handlers, and removes them all' {
@@ -150,18 +150,18 @@ InModuleScope -ModuleName 'Pode' {
             Add-PodeHandler -Type Service -Name 'Main' -ScriptBlock { Write-Host 'hello' }
 
             $handler = $PodeContext.Server.Handlers['smtp']
-            $handler.Count | Should -Be 1
+            $handler.Count | Should-Be 1
 
             $handler = $PodeContext.Server.Handlers['service']
-            $handler.Count | Should -Be 1
+            $handler.Count | Should-Be 1
 
             Clear-PodeHandlers
 
             $handler = $PodeContext.Server.Handlers['smtp']
-            $handler.Count | Should -Be 0
+            $handler.Count | Should-Be 0
 
             $handler = $PodeContext.Server.Handlers['service']
-            $handler.Count | Should -Be 0
+            $handler.Count | Should-Be 0
         }
     }
 }

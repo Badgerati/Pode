@@ -6,15 +6,15 @@ InModuleScope -ModuleName 'Pode' {
     Describe 'Get-PodeInbuiltMiddleware' {
         Context 'Invalid parameters supplied' {
             It 'Throws null name parameter error' {
-                { Get-PodeInbuiltMiddleware -Name $null -ScriptBlock {} } | Should -Throw -ErrorId 'ParameterArgumentValidationError,Get-PodeInbuiltMiddleware'
+                { Get-PodeInbuiltMiddleware -Name $null -ScriptBlock {} } | Should-Throw -FullyQualifiedErrorId 'ParameterArgumentValidationError,Get-PodeInbuiltMiddleware'
             }
 
             It 'Throws empty name parameter error' {
-                { Get-PodeInbuiltMiddleware -Name ([string]::Empty) -ScriptBlock {} } | Should -Throw -ErrorId 'ParameterArgumentValidationError,Get-PodeInbuiltMiddleware'
+                { Get-PodeInbuiltMiddleware -Name ([string]::Empty) -ScriptBlock {} } | Should-Throw -FullyQualifiedErrorId 'ParameterArgumentValidationError,Get-PodeInbuiltMiddleware'
             }
 
             It 'Throws null logic error' {
-                { Get-PodeInbuiltMiddleware -Name 'test' -ScriptBlock $null } | Should -Throw -ErrorId 'ParameterArgumentValidationError,Get-PodeInbuiltMiddleware'
+                { Get-PodeInbuiltMiddleware -Name 'test' -ScriptBlock $null } | Should-Throw -FullyQualifiedErrorId 'ParameterArgumentValidationError,Get-PodeInbuiltMiddleware'
             }
         }
 
@@ -28,12 +28,12 @@ InModuleScope -ModuleName 'Pode' {
 
                 $logic = Get-PodeInbuiltMiddleware -Name '__pode_mw_access__' -ScriptBlock { write-host 'in1' }
 
-                $logic | Should -Not -Be $null
-                $logic.Name | Should -Be '__pode_mw_access__'
-                $logic.Logic.ToString() | Should -Be ({ write-host 'in1' }).ToString()
+                $logic | Should-NotBeNull
+                $logic.Name | Should-Be '__pode_mw_access__'
+                $logic.Logic.ToString() | Should-Be ({ write-host 'in1' }).ToString()
 
-                $PodeContext.Server.Middleware.Length | Should -Be 1
-                $PodeContext.Server.Middleware[0].Logic | Should -Be ({ write-host 'pre1' }).ToString()
+                $PodeContext.Server.Middleware.Length | Should-Be 1
+                $PodeContext.Server.Middleware[0].Logic | Should-Be ({ write-host 'pre1' }).ToString()
             }
 
             It 'using default override logic' {
@@ -46,12 +46,12 @@ InModuleScope -ModuleName 'Pode' {
 
                 $logic = Get-PodeInbuiltMiddleware -Name '__pode_mw_access__' -ScriptBlock { write-host 'in1' }
 
-                $logic | Should -Not -Be $null
-                $logic.Name | Should -Be '__pode_mw_access__'
-                $logic.Logic.ToString() | Should -Be ({ write-host 'over1' }).ToString()
+                $logic | Should-NotBeNull
+                $logic.Name | Should-Be '__pode_mw_access__'
+                $logic.Logic.ToString() | Should-Be ({ write-host 'over1' }).ToString()
 
-                $PodeContext.Server.Middleware.Length | Should -Be 1
-                $PodeContext.Server.Middleware[0].Logic | Should -Be ({ write-host 'pre1' }).ToString()
+                $PodeContext.Server.Middleware.Length | Should-Be 1
+                $PodeContext.Server.Middleware[0].Logic | Should-Be ({ write-host 'pre1' }).ToString()
             }
         }
     }
@@ -63,8 +63,8 @@ InModuleScope -ModuleName 'Pode' {
 
                 Add-PodeMiddleware -Name 'Test1' -ScriptBlock { write-host 'middle1' }
 
-                $PodeContext.Server.Middleware.Length | Should -Be 1
-                $PodeContext.Server.Middleware[0].Logic.ToString() | Should -Be ({ Write-Host 'middle1' }).ToString()
+                $PodeContext.Server.Middleware.Length | Should-Be 1
+                $PodeContext.Server.Middleware[0].Logic.ToString() | Should-Be ({ Write-Host 'middle1' }).ToString()
             }
 
             It 'Adds single middleware script to list with route' {
@@ -72,9 +72,9 @@ InModuleScope -ModuleName 'Pode' {
 
                 Add-PodeMiddleware -Name 'Test1' -Route '/api' -ScriptBlock { write-host 'middle1' }
 
-                $PodeContext.Server.Middleware.Length | Should -Be 1
-                $PodeContext.Server.Middleware[0].Logic.ToString() | Should -Be ({ Write-Host 'middle1' }).ToString()
-                $PodeContext.Server.Middleware[0].Route | Should -Be '/api'
+                $PodeContext.Server.Middleware.Length | Should-Be 1
+                $PodeContext.Server.Middleware[0].Logic.ToString() | Should-Be ({ Write-Host 'middle1' }).ToString()
+                $PodeContext.Server.Middleware[0].Route | Should-Be '/api'
             }
 
             It 'Adds two middleware scripts to list' {
@@ -83,9 +83,9 @@ InModuleScope -ModuleName 'Pode' {
                 Add-PodeMiddleware -Name 'Test1' -ScriptBlock { write-host 'middle1' }
                 Add-PodeMiddleware -Name 'Test2' -ScriptBlock { write-host 'middle2' }
 
-                $PodeContext.Server.Middleware.Length | Should -Be 2
-                $PodeContext.Server.Middleware[0].Logic.ToString() | Should -Be ({ Write-Host 'middle1' }).ToString()
-                $PodeContext.Server.Middleware[1].Logic.ToString() | Should -Be ({ Write-Host 'middle2' }).ToString()
+                $PodeContext.Server.Middleware.Length | Should-Be 2
+                $PodeContext.Server.Middleware[0].Logic.ToString() | Should-Be ({ Write-Host 'middle1' }).ToString()
+                $PodeContext.Server.Middleware[1].Logic.ToString() | Should-Be ({ Write-Host 'middle2' }).ToString()
             }
 
             It 'Adds middleware script to override inbuilt ones' {
@@ -93,9 +93,9 @@ InModuleScope -ModuleName 'Pode' {
 
                 Add-PodeMiddleware -Name '__pode_mw_access__' -ScriptBlock { write-host 'middle1' }
 
-                $PodeContext.Server.Middleware.Length | Should -Be 1
-                $PodeContext.Server.Middleware[0].Logic.ToString() | Should -Be ({ Write-Host 'middle1' }).ToString()
-                $PodeContext.Server.Middleware[0].Name | Should -Be '__pode_mw_access__'
+                $PodeContext.Server.Middleware.Length | Should-Be 1
+                $PodeContext.Server.Middleware[0].Logic.ToString() | Should-Be ({ Write-Host 'middle1' }).ToString()
+                $PodeContext.Server.Middleware[0].Name | Should-Be '__pode_mw_access__'
             }
 
             It 'Throws error when adding middleware script with duplicate name' {
@@ -103,13 +103,13 @@ InModuleScope -ModuleName 'Pode' {
 
                 Add-PodeMiddleware -Name 'Test1' -ScriptBlock { write-host 'middle1' }
                 $expectedMessage = ($PodeLocale.middlewareAlreadyDefinedExceptionMessage -f 'Test1').Replace('[', '`[').Replace(']', '`]') # -replace '\[', '`[' -replace '\]', '`]'
-                { Add-PodeMiddleware -Name 'Test1' -ScriptBlock { write-host 'middle2' } } | Should -Throw -ExpectedMessage $expectedMessage #'*already defined*'
+                { Add-PodeMiddleware -Name 'Test1' -ScriptBlock { write-host 'middle2' } } | Should-Throw -ExceptionMessage $expectedMessage #'*already defined*'
             }
 
             It 'Throws error when adding middleware hash with no logic' {
                 $PodeContext = @{ 'Server' = @{ 'Middleware' = @(); }; }
                 $expectedMessage = $PodeLocale.middlewareNoLogicSuppliedExceptionMessage.Replace('[', '`[').Replace(']', '`]') # -replace '\[', '`[' -replace '\]', '`]'
-                { Add-PodeMiddleware -Name 'Test1' -InputObject @{ 'Rand' = { write-host 'middle1' } } } | Should -Throw -ExpectedMessage $expectedMessage # '*no logic supplied*'
+                { Add-PodeMiddleware -Name 'Test1' -InputObject @{ 'Rand' = { write-host 'middle1' } } } | Should-Throw -ExceptionMessage $expectedMessage # '*no logic supplied*'
             }
 
             It 'Adds single middleware hash to list' {
@@ -117,8 +117,8 @@ InModuleScope -ModuleName 'Pode' {
 
                 Add-PodeMiddleware -Name 'Test1' -InputObject @{ 'Logic' = { write-host 'middle1' } }
 
-                $PodeContext.Server.Middleware.Length | Should -Be 1
-                $PodeContext.Server.Middleware[0].Logic.ToString() | Should -Be ({ Write-Host 'middle1' }).ToString()
+                $PodeContext.Server.Middleware.Length | Should-Be 1
+                $PodeContext.Server.Middleware[0].Logic.ToString() | Should-Be ({ Write-Host 'middle1' }).ToString()
             }
 
             It 'Adds single middleware hash to list with route' {
@@ -126,9 +126,9 @@ InModuleScope -ModuleName 'Pode' {
 
                 Add-PodeMiddleware -Name 'Test1' -Route '/api' -InputObject @{ 'Logic' = { write-host 'middle1' } }
 
-                $PodeContext.Server.Middleware.Length | Should -Be 1
-                $PodeContext.Server.Middleware[0].Logic.ToString() | Should -Be ({ Write-Host 'middle1' }).ToString()
-                $PodeContext.Server.Middleware[0].Route | Should -Be '/api'
+                $PodeContext.Server.Middleware.Length | Should-Be 1
+                $PodeContext.Server.Middleware[0].Logic.ToString() | Should-Be ({ Write-Host 'middle1' }).ToString()
+                $PodeContext.Server.Middleware[0].Route | Should-Be '/api'
             }
 
             It 'Adds two middleware hashs to list' {
@@ -137,9 +137,9 @@ InModuleScope -ModuleName 'Pode' {
                 Add-PodeMiddleware -Name 'Test1' -InputObject @{ 'Logic' = { write-host 'middle1' } }
                 Add-PodeMiddleware -Name 'Test2' -InputObject @{ 'Logic' = { write-host 'middle2' } }
 
-                $PodeContext.Server.Middleware.Length | Should -Be 2
-                $PodeContext.Server.Middleware[0].Logic.ToString() | Should -Be ({ Write-Host 'middle1' }).ToString()
-                $PodeContext.Server.Middleware[1].Logic.ToString() | Should -Be ({ Write-Host 'middle2' }).ToString()
+                $PodeContext.Server.Middleware.Length | Should-Be 2
+                $PodeContext.Server.Middleware[0].Logic.ToString() | Should-Be ({ Write-Host 'middle1' }).ToString()
+                $PodeContext.Server.Middleware[1].Logic.ToString() | Should-Be ({ Write-Host 'middle2' }).ToString()
             }
 
             It 'Adds middleware hash to override inbuilt ones' {
@@ -147,9 +147,9 @@ InModuleScope -ModuleName 'Pode' {
 
                 Add-PodeMiddleware -Name '__pode_mw_access__' -InputObject @{ 'Logic' = { write-host 'middle1' } }
 
-                $PodeContext.Server.Middleware.Length | Should -Be 1
-                $PodeContext.Server.Middleware[0].Logic.ToString() | Should -Be ({ Write-Host 'middle1' }).ToString()
-                $PodeContext.Server.Middleware[0].Name | Should -Be '__pode_mw_access__'
+                $PodeContext.Server.Middleware.Length | Should-Be 1
+                $PodeContext.Server.Middleware[0].Logic.ToString() | Should-Be ({ Write-Host 'middle1' }).ToString()
+                $PodeContext.Server.Middleware[0].Name | Should-Be '__pode_mw_access__'
             }
 
             It 'Throws error when adding middleware hash with duplicate name' {
@@ -157,14 +157,14 @@ InModuleScope -ModuleName 'Pode' {
 
                 Add-PodeMiddleware -Name 'Test1' -InputObject @{ 'Logic' = { write-host 'middle1' } }
                 $expectedMessage = ($PodeLocale.middlewareAlreadyDefinedExceptionMessage -f 'Test1').Replace('[', '`[').Replace(']', '`]') # -replace '\[', '`[' -replace '\]', '`]'
-                { Add-PodeMiddleware -Name 'Test1' -InputObject @{ 'Logic' = { write-host 'middle2' } } } | Should -Throw -ExpectedMessage $expectedMessage #'*already defined*'
+                { Add-PodeMiddleware -Name 'Test1' -InputObject @{ 'Logic' = { write-host 'middle2' } } } | Should-Throw -ExceptionMessage $expectedMessage #'*already defined*'
             }
         }
     }
 
     Describe 'Invoke-PodeMiddleware' {
         It 'Returns true for no middleware' {
-            (Invoke-PodeMiddleware -Middleware @()) | Should -Be $true
+            (Invoke-PodeMiddleware -Middleware @()) | Should-Be $true
         }
 
         It 'Runs the logic for a single middleware and returns true' {
@@ -175,9 +175,9 @@ InModuleScope -ModuleName 'Pode' {
                 'Logic'   = { 'test' | Out-Null }
             }
 
-            Invoke-PodeMiddleware -Middleware @($midware) | Should -Be $true
+            Invoke-PodeMiddleware -Middleware @($midware) | Should-Be $true
 
-            Should -Invoke Invoke-PodeScriptBlock -Times 1 -Scope It
+            Should-Invoke Invoke-PodeScriptBlock -Times 1 -Scope It
         }
 
         It 'Runs the logic for a single middleware mapped to a route' {
@@ -189,9 +189,9 @@ InModuleScope -ModuleName 'Pode' {
                 'Logic'   = { 'test' | Out-Null }
             }
 
-            Invoke-PodeMiddleware -Middleware @($midware) -Route '/' | Should -Be $true
+            Invoke-PodeMiddleware -Middleware @($midware) -Route '/' | Should-Be $true
 
-            Should -Invoke Invoke-PodeScriptBlock -Times 1 -Scope It
+            Should-Invoke Invoke-PodeScriptBlock -Times 1 -Scope It
         }
 
         It 'Runs the logic for two middlewares and returns true' {
@@ -208,9 +208,9 @@ InModuleScope -ModuleName 'Pode' {
                 'Logic'   = { 'test2' | Out-Null }
             }
 
-            Invoke-PodeMiddleware -Middleware @($midware1, $midware2) | Should -Be $true
+            Invoke-PodeMiddleware -Middleware @($midware1, $midware2) | Should-Be $true
 
-            Should -Invoke Invoke-PodeScriptBlock -Times 2 -Scope It
+            Should-Invoke Invoke-PodeScriptBlock -Times 2 -Scope It
         }
 
         It 'Runs the logic for a single middleware and returns false' {
@@ -221,9 +221,9 @@ InModuleScope -ModuleName 'Pode' {
                 'Logic'   = { 'test' | Out-Null }
             }
 
-            Invoke-PodeMiddleware -Middleware @($midware) | Should -Be $false
+            Invoke-PodeMiddleware -Middleware @($midware) | Should-Be $false
 
-            Should -Invoke Invoke-PodeScriptBlock -Times 1 -Scope It
+            Should-Invoke Invoke-PodeScriptBlock -Times 1 -Scope It
         }
 
         It 'Runs the logic for a single middleware and returns false after erroring' {
@@ -237,10 +237,10 @@ InModuleScope -ModuleName 'Pode' {
                 'Logic'   = { 'test' | Out-Null }
             }
 
-            Invoke-PodeMiddleware -Middleware @($midware) | Should -Be $false
+            Invoke-PodeMiddleware -Middleware @($midware) | Should-Be $false
 
-            Should -Invoke Invoke-PodeScriptBlock -Times 1 -Scope It
-            Should -Invoke Set-PodeResponseStatus -Times 1 -Scope It
+            Should-Invoke Invoke-PodeScriptBlock -Times 1 -Scope It
+            Should-Invoke Set-PodeResponseStatus -Times 1 -Scope It
         }
     }
 
@@ -252,8 +252,8 @@ InModuleScope -ModuleName 'Pode' {
 
         It 'Returns a ScriptBlock and invokes it as true' {
             $r = Get-PodeAccessMiddleware
-            $r.Name | Should -Be '__pode_mw_access__'
-            $r.Logic | Should -Not -Be $null
+            $r.Name | Should-Be '__pode_mw_access__'
+            $r.Logic | Should-NotBeNull
 
             Mock Invoke-PodeLimitAccessRuleRequest { return $null }
 
@@ -261,25 +261,25 @@ InModuleScope -ModuleName 'Pode' {
                 'Request' = @{ 'RemoteEndPoint' = @{ 'Address' = 'localhost' } }
             }
 
-            (. $r.Logic) | Should -Be $true
+            (. $r.Logic) | Should-Be $true
         }
 
         It 'Returns a ScriptBlock and invokes it as true, no rule' {
             $r = Get-PodeAccessMiddleware
-            $r.Name | Should -Be '__pode_mw_access__'
-            $r.Logic | Should -Not -Be $null
+            $r.Name | Should-Be '__pode_mw_access__'
+            $r.Logic | Should-NotBeNull
 
             $WebEvent = @{
                 'Request' = @{ 'RemoteEndPoint' = @{ 'Address' = 'localhost' } }
             }
 
-            (. $r.Logic) | Should -Be $true
+            (. $r.Logic) | Should-Be $true
         }
 
         It 'Returns a ScriptBlock and invokes it as false' {
             $r = Get-PodeAccessMiddleware
-            $r.Name | Should -Be '__pode_mw_access__'
-            $r.Logic | Should -Not -Be $null
+            $r.Name | Should-Be '__pode_mw_access__'
+            $r.Logic | Should-NotBeNull
 
             Mock Invoke-PodeLimitAccessRuleRequest { return @{ 'StatusCode' = 403 } }
             Mock Set-PodeResponseStatus { }
@@ -288,7 +288,7 @@ InModuleScope -ModuleName 'Pode' {
                 'Request' = @{ 'RemoteEndPoint' = @{ 'Address' = 'localhost' } }
             }
 
-            (. $r.Logic) | Should -Be $false
+            (. $r.Logic) | Should-Be $false
         }
     }
 
@@ -300,8 +300,8 @@ InModuleScope -ModuleName 'Pode' {
 
         It 'Returns a ScriptBlock and invokes it as true' {
             $r = Get-PodeLimitMiddleware
-            $r.Name | Should -Be '__pode_mw_rate_limit__'
-            $r.Logic | Should -Not -Be $null
+            $r.Name | Should-Be '__pode_mw_rate_limit__'
+            $r.Logic | Should-NotBeNull
 
             Mock Invoke-PodeLimitRateRuleRequest { return $null }
 
@@ -309,25 +309,25 @@ InModuleScope -ModuleName 'Pode' {
                 'Request' = @{ 'RemoteEndPoint' = @{ 'Address' = 'localhost' } }
             }
 
-            (. $r.Logic) | Should -Be $true
+            (. $r.Logic) | Should-Be $true
         }
 
         It 'Returns a ScriptBlock and invokes it as true, no rules' {
             $r = Get-PodeLimitMiddleware
-            $r.Name | Should -Be '__pode_mw_rate_limit__'
-            $r.Logic | Should -Not -Be $null
+            $r.Name | Should-Be '__pode_mw_rate_limit__'
+            $r.Logic | Should-NotBeNull
 
             $WebEvent = @{
                 'Request' = @{ 'RemoteEndPoint' = @{ 'Address' = 'localhost' } }
             }
 
-            (. $r.Logic) | Should -Be $true
+            (. $r.Logic) | Should-Be $true
         }
 
         It 'Returns a ScriptBlock and invokes it as false' {
             $r = Get-PodeLimitMiddleware
-            $r.Name | Should -Be '__pode_mw_rate_limit__'
-            $r.Logic | Should -Not -Be $null
+            $r.Name | Should-Be '__pode_mw_rate_limit__'
+            $r.Logic | Should-NotBeNull
 
             Mock Invoke-PodeLimitRateRuleRequest { return @{ 'StatusCode' = 429; 'RetryAfter' = 3600 } }
             Mock Set-PodeHeader {}
@@ -337,7 +337,7 @@ InModuleScope -ModuleName 'Pode' {
                 'Request' = @{ 'RemoteEndPoint' = @{ 'Address' = 'localhost' } }
             }
 
-            (. $r.Logic) | Should -Be $false
+            (. $r.Logic) | Should-Be $false
         }
     }
 
@@ -351,8 +351,8 @@ InModuleScope -ModuleName 'Pode' {
             $WebEvent = @{ 'Parameters' = @{} }
 
             $r = Get-PodeRouteValidateMiddleware
-            $r.Name | Should -Be '__pode_mw_route_validation__'
-            $r.Logic | Should -Not -Be $null
+            $r.Name | Should-Be '__pode_mw_route_validation__'
+            $r.Logic | Should-NotBeNull
 
             Mock Find-PodeStaticRoute { return $null }
             Mock Find-PodeRoute { return @{ 'Parameters' = @{}; 'Logic' = { Write-Host 'hello' }; } }
@@ -362,7 +362,7 @@ InModuleScope -ModuleName 'Pode' {
                 'Path'   = '/'
             }
 
-            (. $r.Logic) | Should -Be $true
+            (. $r.Logic) | Should-Be $true
         }
 
         It 'Returns a ScriptBlock and invokes it as true, overriding the content type' {
@@ -374,8 +374,8 @@ InModuleScope -ModuleName 'Pode' {
             }
 
             $r = Get-PodeRouteValidateMiddleware
-            $r.Name | Should -Be '__pode_mw_route_validation__'
-            $r.Logic | Should -Not -Be $null
+            $r.Name | Should-Be '__pode_mw_route_validation__'
+            $r.Logic | Should-NotBeNull
 
             Mock Find-PodeStaticRoute { return $null }
             Mock Find-PodeRoute { return @{
@@ -384,15 +384,15 @@ InModuleScope -ModuleName 'Pode' {
                     'ContentType' = 'application/json'
                 } }
 
-            (. $r.Logic) | Should -Be $true
-            $WebEvent.Route | Should -Not -Be $null
-            $WebEvent.ContentType | Should -Be 'application/json'
+            (. $r.Logic) | Should-Be $true
+            $WebEvent.Route | Should-NotBeNull
+            $WebEvent.ContentType | Should-Be 'application/json'
         }
 
         It 'Returns a ScriptBlock and invokes it as false' {
             $r = Get-PodeRouteValidateMiddleware
-            $r.Name | Should -Be '__pode_mw_route_validation__'
-            $r.Logic | Should -Not -Be $null
+            $r.Name | Should-Be '__pode_mw_route_validation__'
+            $r.Logic | Should-NotBeNull
 
             Mock Find-PodeStaticRoute { return $null }
             Mock Find-PodeRoute { return $null }
@@ -403,13 +403,13 @@ InModuleScope -ModuleName 'Pode' {
                 'Path'   = '/'
             }
 
-            (. $r.Logic) | Should -Be $false
+            (. $r.Logic) | Should-Be $false
         }
 
         It 'Returns a ScriptBlock, invokes false for no static path' {
             $r = Get-PodeRouteValidateMiddleware
-            $r.Name | Should -Be '__pode_mw_route_validation__'
-            $r.Logic | Should -Not -Be $null
+            $r.Name | Should-Be '__pode_mw_route_validation__'
+            $r.Logic | Should-NotBeNull
 
             Mock Find-PodeStaticRoute { return $null }
             Mock Find-PodeRoute { return $null }
@@ -420,7 +420,7 @@ InModuleScope -ModuleName 'Pode' {
                 'Path'   = '/'
             }
 
-            (. $r.Logic) | Should -Be $false
+            (. $r.Logic) | Should-Be $false
         }
 
         It 'Returns a ScriptBlock and invokes it as true, for static content' {
@@ -432,16 +432,16 @@ InModuleScope -ModuleName 'Pode' {
             }
 
             $r = Get-PodeRouteValidateMiddleware
-            $r.Name | Should -Be '__pode_mw_route_validation__'
-            $r.Logic | Should -Not -Be $null
+            $r.Name | Should-Be '__pode_mw_route_validation__'
+            $r.Logic | Should-NotBeNull
 
             Mock Find-PodeStaticRoute { return @{ Content = @{ Source = '/'; Download = $true }; Route = @{} } }
             Mock Find-PodeRoute { return $null }
 
-            (. $r.Logic) | Should -Be $true
-            $WebEvent.Route | Should -Not -Be $null
-            $WebEvent.StaticContent | Should -Not -Be $null
-            $WebEvent.StaticContent.Download | Should -Be $true
+            (. $r.Logic) | Should-Be $true
+            $WebEvent.Route | Should-NotBeNull
+            $WebEvent.StaticContent | Should-NotBeNull
+            $WebEvent.StaticContent.Download | Should-Be $true
         }
 
         It 'Returns a ScriptBlock, invokes false for static path, with no caching' {
@@ -453,8 +453,8 @@ InModuleScope -ModuleName 'Pode' {
             }
 
             $r = Get-PodeRouteValidateMiddleware
-            $r.Name | Should -Be '__pode_mw_route_validation__'
-            $r.Logic | Should -Not -Be $null
+            $r.Name | Should-Be '__pode_mw_route_validation__'
+            $r.Logic | Should-NotBeNull
 
             $PodeContext = @{ 'Server' = @{
                     'Web' = @{ 'Static' = @{
@@ -469,9 +469,9 @@ InModuleScope -ModuleName 'Pode' {
             Mock Find-PodeStaticRoute { return @{ Content = @{ Source = '/' }; Route = @{} } }
             Mock Find-PodeRoute { return $null }
 
-            (. $r.Logic) | Should -Be $true
-            $WebEvent.Route | Should -Not -Be $null
-            $WebEvent.StaticContent | Should -Not -Be $null
+            (. $r.Logic) | Should-Be $true
+            $WebEvent.Route | Should-NotBeNull
+            $WebEvent.StaticContent | Should-NotBeNull
         }
 
         It 'Returns a ScriptBlock, invokes false for static path, with no caching from exclude' {
@@ -483,8 +483,8 @@ InModuleScope -ModuleName 'Pode' {
             }
 
             $r = Get-PodeRouteValidateMiddleware
-            $r.Name | Should -Be '__pode_mw_route_validation__'
-            $r.Logic | Should -Not -Be $null
+            $r.Name | Should-Be '__pode_mw_route_validation__'
+            $r.Logic | Should-NotBeNull
 
             $PodeContext = @{ 'Server' = @{
                     'Web' = @{ 'Static' = @{
@@ -500,9 +500,9 @@ InModuleScope -ModuleName 'Pode' {
             Mock Find-PodeStaticRoute { return @{ Content = @{ Source = '/' }; Route = @{} } }
             Mock Find-PodeRoute { return $null }
 
-            (. $r.Logic) | Should -Be $true
-            $WebEvent.Route | Should -Not -Be $null
-            $WebEvent.StaticContent | Should -Not -Be $null
+            (. $r.Logic) | Should-Be $true
+            $WebEvent.Route | Should-NotBeNull
+            $WebEvent.StaticContent | Should-NotBeNull
         }
 
         It 'Returns a ScriptBlock, invokes false for static path, with no caching from include' {
@@ -514,8 +514,8 @@ InModuleScope -ModuleName 'Pode' {
             }
 
             $r = Get-PodeRouteValidateMiddleware
-            $r.Name | Should -Be '__pode_mw_route_validation__'
-            $r.Logic | Should -Not -Be $null
+            $r.Name | Should-Be '__pode_mw_route_validation__'
+            $r.Logic | Should-NotBeNull
 
             $PodeContext = @{ 'Server' = @{
                     'Web' = @{ 'Static' = @{
@@ -531,9 +531,9 @@ InModuleScope -ModuleName 'Pode' {
             Mock Find-PodeStaticRoute { return @{ Content = @{ Source = '/' }; Route = @{} } }
             Mock Find-PodeRoute { return $null }
 
-            (. $r.Logic) | Should -Be $true
-            $WebEvent.Route | Should -Not -Be $null
-            $WebEvent.StaticContent | Should -Not -Be $null
+            (. $r.Logic) | Should-Be $true
+            $WebEvent.Route | Should-NotBeNull
+            $WebEvent.StaticContent | Should-NotBeNull
         }
 
         It 'Returns a ScriptBlock, invokes false for static path, with caching' {
@@ -545,8 +545,8 @@ InModuleScope -ModuleName 'Pode' {
             }
 
             $r = Get-PodeRouteValidateMiddleware
-            $r.Name | Should -Be '__pode_mw_route_validation__'
-            $r.Logic | Should -Not -Be $null
+            $r.Name | Should-Be '__pode_mw_route_validation__'
+            $r.Logic | Should-NotBeNull
 
             $PodeContext = @{ 'Server' = @{
                     'Web' = @{ 'Static' = @{
@@ -561,9 +561,9 @@ InModuleScope -ModuleName 'Pode' {
             Mock Find-PodeStaticRoute { return @{ Content = @{ Source = '/' }; Route = @{} } }
             Mock Find-PodeRoute { return $null }
 
-            (. $r.Logic) | Should -Be $true
-            $WebEvent.Route | Should -Not -Be $null
-            $WebEvent.StaticContent | Should -Not -Be $null
+            (. $r.Logic) | Should-Be $true
+            $WebEvent.Route | Should-NotBeNull
+            $WebEvent.StaticContent | Should-NotBeNull
         }
     }
 
@@ -575,8 +575,8 @@ InModuleScope -ModuleName 'Pode' {
 
         It 'Returns a ScriptBlock and invokes it as true' {
             $r = Get-PodeBodyMiddleware
-            $r.Name | Should -Be '__pode_mw_body_parsing__'
-            $r.Logic | Should -Not -Be $null
+            $r.Name | Should-Be '__pode_mw_body_parsing__'
+            $r.Logic | Should-NotBeNull
 
             Mock ConvertFrom-PodeRequestContent { return @{ 'Data' = @{}; 'Files' = @{}; } }
 
@@ -584,13 +584,13 @@ InModuleScope -ModuleName 'Pode' {
                 'Request' = 'value'
             }
 
-            (. $r.Logic) | Should -Be $true
+            (. $r.Logic) | Should-Be $true
         }
 
         It 'Returns a ScriptBlock and invokes it as false' {
             $r = Get-PodeBodyMiddleware
-            $r.Name | Should -Be '__pode_mw_body_parsing__'
-            $r.Logic | Should -Not -Be $null
+            $r.Name | Should-Be '__pode_mw_body_parsing__'
+            $r.Logic | Should-NotBeNull
 
             Mock ConvertFrom-PodeRequestContent { throw 'error' }
             Mock Set-PodeResponseStatus { }
@@ -599,7 +599,7 @@ InModuleScope -ModuleName 'Pode' {
                 'Request' = 'value'
             }
 
-            (. $r.Logic) | Should -Be $false
+            (. $r.Logic) | Should-Be $false
         }
     }
 
@@ -611,8 +611,8 @@ InModuleScope -ModuleName 'Pode' {
 
         It 'Returns a ScriptBlock and invokes it as true' {
             $r = Get-PodeQueryMiddleware
-            $r.Name | Should -Be '__pode_mw_query_parsing__'
-            $r.Logic | Should -Not -Be $null
+            $r.Name | Should-Be '__pode_mw_query_parsing__'
+            $r.Logic | Should-NotBeNull
 
             Mock ConvertFrom-PodeNameValueToHashTable { return 'string' }
 
@@ -620,13 +620,13 @@ InModuleScope -ModuleName 'Pode' {
                 'Request' = @{ 'QueryString' = [System.Web.HttpUtility]::ParseQueryString('name=bob') }
             }
 
-            (. $r.Logic) | Should -Be $true
+            (. $r.Logic) | Should-Be $true
         }
 
         It 'Returns a ScriptBlock and invokes it as false' {
             $r = Get-PodeQueryMiddleware
-            $r.Name | Should -Be '__pode_mw_query_parsing__'
-            $r.Logic | Should -Not -Be $null
+            $r.Name | Should-Be '__pode_mw_query_parsing__'
+            $r.Logic | Should-NotBeNull
 
             Mock ConvertFrom-PodeNameValueToHashTable { throw 'error' }
             Mock Set-PodeResponseStatus { }
@@ -635,7 +635,7 @@ InModuleScope -ModuleName 'Pode' {
                 'Request' = @{ 'QueryString' = 'name=bob' }
             }
 
-            (. $r.Logic) | Should -Be $false
+            (. $r.Logic) | Should-Be $false
         }
     }
 
@@ -647,8 +647,8 @@ InModuleScope -ModuleName 'Pode' {
 
         It 'Returns a ScriptBlock, invokes true for no static path' {
             $r = Get-PodePublicMiddleware
-            $r.Name | Should -Be '__pode_mw_static_content__'
-            $r.Logic | Should -Not -Be $null
+            $r.Name | Should-Be '__pode_mw_static_content__'
+            $r.Logic | Should-NotBeNull
 
             Mock Find-PodePublicRoute { return $null }
 
@@ -656,13 +656,13 @@ InModuleScope -ModuleName 'Pode' {
                 'Path' = '/'; 'Protocol' = 'http'; 'Endpoint' = ''
             }
 
-            (. $r.Logic) | Should -Be $true
+            (. $r.Logic) | Should-Be $true
         }
 
         It 'Returns a ScriptBlock, invokes false for static path' {
             $r = Get-PodePublicMiddleware
-            $r.Name | Should -Be '__pode_mw_static_content__'
-            $r.Logic | Should -Not -Be $null
+            $r.Name | Should-Be '__pode_mw_static_content__'
+            $r.Logic | Should-NotBeNull
 
             $PodeContext = @{ 'Server' = @{
                     'Web' = @{ 'Static' = @{ } }
@@ -676,15 +676,15 @@ InModuleScope -ModuleName 'Pode' {
                 'Path' = '/'; 'Protocol' = 'http'; 'Endpoint' = ''
             }
 
-            (. $r.Logic) | Should -Be $false
+            (. $r.Logic) | Should-Be $false
 
-            Should -Invoke Write-PodeFileResponse -Times 1 -Scope It
+            Should-Invoke Write-PodeFileResponse -Times 1 -Scope It
         }
 
         It 'Returns a ScriptBlock, invokes false for static path, with no caching' {
             $r = Get-PodePublicMiddleware
-            $r.Name | Should -Be '__pode_mw_static_content__'
-            $r.Logic | Should -Not -Be $null
+            $r.Name | Should-Be '__pode_mw_static_content__'
+            $r.Logic | Should-NotBeNull
 
             $PodeContext = @{ 'Server' = @{
                     'Web' = @{ 'Static' = @{
@@ -703,15 +703,15 @@ InModuleScope -ModuleName 'Pode' {
                 'Path' = '/'; 'Protocol' = 'http'; 'Endpoint' = ''
             }
 
-            (. $r.Logic) | Should -Be $false
+            (. $r.Logic) | Should-Be $false
 
-            Should -Invoke Write-PodeFileResponse -Times 1 -Scope It
+            Should-Invoke Write-PodeFileResponse -Times 1 -Scope It
         }
 
         It 'Returns a ScriptBlock, invokes false for static path, with no caching from exclude' {
             $r = Get-PodePublicMiddleware
-            $r.Name | Should -Be '__pode_mw_static_content__'
-            $r.Logic | Should -Not -Be $null
+            $r.Name | Should-Be '__pode_mw_static_content__'
+            $r.Logic | Should-NotBeNull
 
             $PodeContext = @{ 'Server' = @{
                     'Web' = @{ 'Static' = @{
@@ -731,15 +731,15 @@ InModuleScope -ModuleName 'Pode' {
                 'Path' = '/'; 'Protocol' = 'http'; 'Endpoint' = ''
             }
 
-            (. $r.Logic) | Should -Be $false
+            (. $r.Logic) | Should-Be $false
 
-            Should -Invoke Write-PodeFileResponse -Times 1 -Scope It
+            Should-Invoke Write-PodeFileResponse -Times 1 -Scope It
         }
 
         It 'Returns a ScriptBlock, invokes false for static path, with no caching from include' {
             $r = Get-PodePublicMiddleware
-            $r.Name | Should -Be '__pode_mw_static_content__'
-            $r.Logic | Should -Not -Be $null
+            $r.Name | Should-Be '__pode_mw_static_content__'
+            $r.Logic | Should-NotBeNull
 
             $PodeContext = @{ 'Server' = @{
                     'Web' = @{ 'Static' = @{
@@ -759,15 +759,15 @@ InModuleScope -ModuleName 'Pode' {
                 'Path' = '/'; 'Protocol' = 'http'; 'Endpoint' = ''
             }
 
-            (. $r.Logic) | Should -Be $false
+            (. $r.Logic) | Should-Be $false
 
-            Should -Invoke Write-PodeFileResponse -Times 1 -Scope It
+            Should-Invoke Write-PodeFileResponse -Times 1 -Scope It
         }
 
         It 'Returns a ScriptBlock, invokes false for static path, with caching' {
             $r = Get-PodePublicMiddleware
-            $r.Name | Should -Be '__pode_mw_static_content__'
-            $r.Logic | Should -Not -Be $null
+            $r.Name | Should-Be '__pode_mw_static_content__'
+            $r.Logic | Should-NotBeNull
 
             $PodeContext = @{ 'Server' = @{
                     'Web' = @{ 'Static' = @{
@@ -786,9 +786,9 @@ InModuleScope -ModuleName 'Pode' {
                 'Path' = '/'; 'Protocol' = 'http'; 'Endpoint' = ''
             }
 
-            (. $r.Logic) | Should -Be $false
+            (. $r.Logic) | Should-Be $false
 
-            Should -Invoke Write-PodeFileResponse -Times 1 -Scope It
+            Should-Invoke Write-PodeFileResponse -Times 1 -Scope It
         }
     }
 
@@ -800,52 +800,52 @@ InModuleScope -ModuleName 'Pode' {
 
         It 'Returns a ScriptBlock, invokes true for not being serverless' {
             $r = Get-PodeCookieMiddleware
-            $r.Name | Should -Be '__pode_mw_cookie_parsing__'
-            $r.Logic | Should -Not -Be $null
+            $r.Name | Should-Be '__pode_mw_cookie_parsing__'
+            $r.Logic | Should-NotBeNull
 
             $PodeContext = @{ 'Server' = @{ 'IsServerless' = $false } }
-            (. $r.Logic @{}) | Should -Be $true
+            (. $r.Logic @{}) | Should-Be $true
         }
 
         It 'Returns a ScriptBlock, invokes true for cookies already being set' {
             $r = Get-PodeCookieMiddleware
-            $r.Name | Should -Be '__pode_mw_cookie_parsing__'
-            $r.Logic | Should -Not -Be $null
+            $r.Name | Should-Be '__pode_mw_cookie_parsing__'
+            $r.Logic | Should-NotBeNull
 
             $PodeContext = @{ 'Server' = @{ 'IsServerless' = $true } }
             (. $r.Logic @{
                 'Cookies' = @{ 'test' = 'value' }
-            }) | Should -Be $true
+            }) | Should-Be $true
         }
 
         It 'Returns a ScriptBlock, invokes true for for no cookies on header' {
             $r = Get-PodeCookieMiddleware
-            $r.Name | Should -Be '__pode_mw_cookie_parsing__'
-            $r.Logic | Should -Not -Be $null
+            $r.Name | Should-Be '__pode_mw_cookie_parsing__'
+            $r.Logic | Should-NotBeNull
 
             $PodeContext = @{ 'Server' = @{ 'IsServerless' = $true } }
             Mock Get-PodeHeader { return $null }
 
             (. $r.Logic @{
                 'Cookies' = @{}
-            }) | Should -Be $true
+            }) | Should-Be $true
         }
 
         It 'Returns a ScriptBlock, invokes true and parses cookies' {
             $r = Get-PodeCookieMiddleware
-            $r.Name | Should -Be '__pode_mw_cookie_parsing__'
-            $r.Logic | Should -Not -Be $null
+            $r.Name | Should-Be '__pode_mw_cookie_parsing__'
+            $r.Logic | Should-NotBeNull
 
             $PodeContext = @{ 'Server' = @{ 'IsServerless' = $true } }
             Mock Get-PodeHeader { return 'key1=value1; key2=value2' }
 
             $WebEvent = @{ 'Cookies' = @{} }
 
-            (. $r.Logic $WebEvent) | Should -Be $true
+            (. $r.Logic $WebEvent) | Should-Be $true
 
-            $WebEvent.Cookies.Count | Should -Be 2
-            $WebEvent.Cookies['key1'].Value | Should -Be 'value1'
-            $WebEvent.Cookies['key2'].Value | Should -Be 'value2'
+            $WebEvent.Cookies.Count | Should-Be 2
+            $WebEvent.Cookies['key1'].Value | Should-Be 'value1'
+            $WebEvent.Cookies['key2'].Value | Should-Be 'value2'
         }
     }
 
@@ -855,12 +855,12 @@ InModuleScope -ModuleName 'Pode' {
 
             Add-PodeMiddleware -Name 'Test1' -ScriptBlock { write-host 'middle1' }
 
-            $PodeContext.Server.Middleware.Length | Should -Be 1
-            $PodeContext.Server.Middleware[0].Logic.ToString() | Should -Be ({ Write-Host 'middle1' }).ToString()
+            $PodeContext.Server.Middleware.Length | Should-Be 1
+            $PodeContext.Server.Middleware[0].Logic.ToString() | Should-Be ({ Write-Host 'middle1' }).ToString()
 
             Remove-PodeMiddleware -Name 'Test1'
 
-            $PodeContext.Server.Middleware.Length | Should -Be 0
+            $PodeContext.Server.Middleware.Length | Should-Be 0
         }
     }
 
@@ -871,39 +871,39 @@ InModuleScope -ModuleName 'Pode' {
             Add-PodeMiddleware -Name 'Test1' -ScriptBlock { write-host 'middle1' }
             Add-PodeMiddleware -Name 'Test2' -ScriptBlock { write-host 'middle2' }
 
-            $PodeContext.Server.Middleware.Length | Should -Be 2
-            $PodeContext.Server.Middleware[0].Logic.ToString() | Should -Be ({ Write-Host 'middle1' }).ToString()
-            $PodeContext.Server.Middleware[1].Logic.ToString() | Should -Be ({ Write-Host 'middle2' }).ToString()
+            $PodeContext.Server.Middleware.Length | Should-Be 2
+            $PodeContext.Server.Middleware[0].Logic.ToString() | Should-Be ({ Write-Host 'middle1' }).ToString()
+            $PodeContext.Server.Middleware[1].Logic.ToString() | Should-Be ({ Write-Host 'middle2' }).ToString()
 
             Clear-PodeMiddleware
 
-            $PodeContext.Server.Middleware.Length | Should -Be 0
+            $PodeContext.Server.Middleware.Length | Should-Be 0
         }
     }
 
     Describe 'Add-PodeBodyParser' {
         It 'Fails because a script is already defined' {
             $PodeContext = @{ 'Server' = @{ 'BodyParsers' = @{} } }
-            { Add-PodeBodyParser -ContentType 'text/xml' -ScriptBlock {} } | Should -Not -Throw
-            { Add-PodeBodyParser -ContentType 'text/xml' -ScriptBlock {} } | Should -Throw -ExpectedMessage ($PodeLocale.bodyParserAlreadyDefinedForContentTypeExceptionMessage -f 'text/xml') # A body-parser is already defined for the {0} content-type.
+            $null = & { Add-PodeBodyParser -ContentType 'text/xml' -ScriptBlock {} }
+            { Add-PodeBodyParser -ContentType 'text/xml' -ScriptBlock {} } | Should-Throw -ExceptionMessage ($PodeLocale.bodyParserAlreadyDefinedForContentTypeExceptionMessage -f 'text/xml') # A body-parser is already defined for the {0} content-type.
         }
 
         It 'Fails on an invalid content-type' {
             $PodeContext = @{ 'Server' = @{ 'BodyParsers' = @{} } }
-            { Add-PodeBodyParser -ContentType 'text_xml' -ScriptBlock {} } | Should -Throw -ErrorId 'ParameterArgumentValidationError,Add-PodeBodyParser'
+            { Add-PodeBodyParser -ContentType 'text_xml' -ScriptBlock {} } | Should-Throw -FullyQualifiedErrorId 'ParameterArgumentValidationError,Add-PodeBodyParser'
         }
 
         It 'Adds a script for a content-type' {
             $PodeContext = @{ 'Server' = @{ 'BodyParsers' = @{} } }
-            { Add-PodeBodyParser -ContentType 'text/xml' -ScriptBlock {} } | Should -Not -Throw
-            $PodeContext.Server.BodyParsers.ContainsKey('text/xml') | Should -BeTrue
+            $null = & { Add-PodeBodyParser -ContentType 'text/xml' -ScriptBlock {} }
+            $PodeContext.Server.BodyParsers.ContainsKey('text/xml') | Should-BeTruthy
         }
     }
 
     Describe 'Remove-PodeBodyParser' {
         It 'Fails on an invalid content-type' {
             $PodeContext = @{ 'Server' = @{ 'BodyParsers' = @{} } }
-            { Remove-PodeBodyParser -ContentType 'text_xml' } | Should -Throw -ErrorId 'ParameterArgumentValidationError,Remove-PodeBodyParser'
+            { Remove-PodeBodyParser -ContentType 'text_xml' } | Should-Throw -FullyQualifiedErrorId 'ParameterArgumentValidationError,Remove-PodeBodyParser'
         }
 
         It 'Does nothing if no script set for content-type' {
@@ -913,8 +913,8 @@ InModuleScope -ModuleName 'Pode' {
                 }
             }
 
-            { Remove-PodeBodyParser -ContentType 'application/yaml' } | Should -Not -Throw
-            $PodeContext.Server.BodyParsers.ContainsKey('application/xml') | Should -Be $true
+            $null = & { Remove-PodeBodyParser -ContentType 'application/yaml' }
+            $PodeContext.Server.BodyParsers.ContainsKey('application/xml') | Should-Be $true
         }
 
         It 'Removes the script for the content-type' {
@@ -924,8 +924,8 @@ InModuleScope -ModuleName 'Pode' {
                 }
             }
 
-            { Remove-PodeBodyParser -ContentType 'application/xml' } | Should -Not -Throw
-            $PodeContext.Server.BodyParsers.ContainsKey('application/xml') | Should -Be $false
+            $null = & { Remove-PodeBodyParser -ContentType 'application/xml' }
+            $PodeContext.Server.BodyParsers.ContainsKey('application/xml') | Should-Be $false
         }
     }
 }
